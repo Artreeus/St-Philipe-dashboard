@@ -39,3 +39,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/app/generated/prisma
+
+# internal / claude
+.claude/
+phase-*.md
+*.pdf
+
+# prisma generated engine
+prisma/generated/
