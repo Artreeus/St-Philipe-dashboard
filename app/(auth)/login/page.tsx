@@ -4,6 +4,7 @@ import { signIn } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
+import { motion } from "framer-motion"
 import { Mail, Lock, Eye, EyeOff, AlertCircle, ArrowLeft, Loader2 } from "lucide-react"
 
 export default function LoginPage() {
@@ -60,7 +61,12 @@ export default function LoginPage() {
         </div>
 
         {/* Center: Branding & Mission Statement */}
-        <div className="relative z-10 max-w-xl space-y-6">
+        <motion.div
+          initial={{ opacity: 0, x: -40 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+          className="relative z-10 max-w-xl space-y-6"
+        >
           <div className="w-20 h-20 rounded-2xl bg-white p-1 flex items-center justify-center shadow-2xl shadow-blue-950/40">
             <Image
               src="/St-philipes-main-logo.png"
@@ -98,7 +104,7 @@ export default function LoginPage() {
               </div>
             ))}
           </div>
-        </div>
+        </motion.div>
 
         {/* Bottom bar: Footer Info */}
         <div className="relative z-10 text-[10px] text-white/50 font-mono flex items-center justify-between">
@@ -134,7 +140,12 @@ export default function LoginPage() {
           </div>
 
           {/* Form Card */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xl shadow-slate-100">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
+            className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xl shadow-slate-100"
+          >
             <div className="space-y-1 mb-6 text-center lg:text-left">
               <h2 className="text-xl font-bold text-slate-900">Portal Login</h2>
               <p className="text-xs text-slate-400">Sign in with your administrative credentials to continue.</p>
@@ -215,7 +226,7 @@ export default function LoginPage() {
                 )}
               </button>
             </form>
-          </div>
+          </motion.div>
 
           {/* Footer citation */}
           <div className="text-center space-y-1 pt-2">

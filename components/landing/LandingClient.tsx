@@ -1,5 +1,6 @@
 "use client"
 import { useState, useEffect } from "react"
+import { motion, AnimatePresence } from "framer-motion"
 import Link from "next/link"
 import Image from "next/image"
 import {
@@ -184,7 +185,12 @@ export function LandingClient() {
       <section className="relative z-10 pt-10 pb-20 lg:pt-16 lg:pb-28">
         <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           {/* Left Column: Headline & Value Prop */}
-          <div className="lg:col-span-6 text-center lg:text-left space-y-6">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+            className="lg:col-span-6 text-center lg:text-left space-y-6"
+          >
             <div className="inline-flex items-center gap-2 bg-gradient-to-r from-[#1A2E6B]/10 to-[#3DB8E8]/10 border border-[#1A2E6B]/15 px-3 py-1.5 rounded-full text-[#1a2e6b] text-xs font-semibold shadow-sm animate-pulse">
               <Sparkles className="w-3.5 h-3.5 text-[#3DB8E8]" />
               <span>Coaching Administration Refined</span>
@@ -233,15 +239,28 @@ export function LandingClient() {
                 <p className="text-sm font-bold text-slate-800 font-mono mt-0.5">~120ms</p>
               </div>
             </div>
-          </div>
+          </motion.div>
 
           {/* Right Column: Premium Dashboard Preview Card (Interactive) */}
-          <div className="lg:col-span-6 relative">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 35 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.15, ease: "easeOut" }}
+            className="lg:col-span-6 relative"
+          >
             {/* Background glowing blobs */}
-            <div className="absolute -inset-4 bg-gradient-to-r from-[#1A2E6B]/20 to-[#3DB8E8]/20 rounded-3xl blur-2xl opacity-70" />
+            <motion.div
+              animate={{ opacity: [0.5, 0.85, 0.5], scale: [1, 1.05, 1] }}
+              transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+              className="absolute -inset-4 bg-gradient-to-r from-[#1A2E6B]/20 to-[#3DB8E8]/20 rounded-3xl blur-2xl opacity-70"
+            />
             
             {/* Glass dashboard mockup */}
-            <div className="relative bg-white/80 backdrop-blur-xl border border-slate-200/90 rounded-2xl shadow-2xl shadow-blue-900/10 overflow-hidden transform hover:scale-[1.02] transition-transform duration-500">
+            <motion.div
+              animate={{ y: [0, -10, 0] }}
+              transition={{ repeat: Infinity, duration: 6, ease: "easeInOut" }}
+              className="relative bg-white/80 backdrop-blur-xl border border-slate-200/90 rounded-2xl shadow-2xl shadow-blue-900/10 overflow-hidden transform hover:scale-[1.015] transition-transform duration-500"
+            >
               
               {/* Mockup Header */}
               <div className="bg-slate-900/5 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
@@ -336,8 +355,8 @@ export function LandingClient() {
                 </div>
               </div>
 
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         </div>
       </section>
 
