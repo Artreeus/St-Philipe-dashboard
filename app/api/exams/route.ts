@@ -1,0 +1,82 @@
+import { NextRequest, NextResponse } from "next/server"
+import { prisma } from "@/lib/prisma"
+import { auth } from "@/auth"
+
+export async function GET(req: NextRequest) {
+  const { searchParams } = req.nextUrl
+  const classId = searchParams.get("classId") ? Number(searchParams.get("classId")) : undefined
+  const batchId = searchParams.get("batchId") ? Number(searchParams.get("batchId")) : undefined
+  const status = searchParams.get("status") as any ?? undefined
+  const type = searchParams.get("type") as any ?? undefined
+  const page = Math.max(1, Number(searchParams.get("page") ?? "1"))
+  const limit = 20
+
+  const where: any = {}
+  if (classId) where.classId = classId
+  if (batchId) where.batchId = batchId
+  if (status) where.status = status
+  if (type) where.type = type
+
+  const [exams, total] = await Promise.all([
+    prisma.exam.findMany({
+      where,
+      include: {
+        class: { select: { id: true, name: true } },
+        batch: { select: { id: true, name: true } },
+        createdBy: { select: { name: true } },
+        _count: { select: { marks: true } },
+      },
+      orderBy: { examDate: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.exam.count({ where }),
+  ])
+
+  return NextResponse.json({ exams, total, page, pages: Math.ceil(total / limit) })
+}
+
+export async function POST(req: NextRequest) {
+  const session = await auth()
+  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+
+  const body = await req.json()
+  const { title, type, classId, batchId, examDate, totalMarks, passMarks } = body
+
+  if (!title || !type || !classId || !examDate) {
+    return NextResponse.json({ error: "title, type, classId, examDate are required" }, { status: 400 })
+  }
+
+  // fetch students to create blank mark rows
+  const students = await prisma.student.findMany({
+    where: {
+      classId: Number(classId),
+      ...(batchId ? { batchId: Number(batchId) } : {}),
+      isActive: true,
+    },
+    select: { id: true },
+  })
+
+  const exam = await prisma.exam.create({
+    data: {
+      title,
+      type,
+      classId: Number(classId),
+      batchId: batchId ? Number(batchId) : null,
+      examDate: new Date(examDate),
+      totalMarks: totalMarks ? Number(totalMarks) : 100,
+      passMarks: passMarks ? Number(passMarks) : 33,
+      createdById: session.user.id,
+      marks: {
+        create: students.map(s => ({ studentId: s.id })),
+      },
+    },
+    include: {
+      class: { select: { name: true } },
+      batch: { select: { name: true } },
+      _count: { select: { marks: true } },
+    },
+  })
+
+  return NextResponse.json(exam, { status: 201 })
+}
