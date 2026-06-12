@@ -1,0 +1,74 @@
+import { prisma } from "@/lib/prisma"
+import { PageHeader } from "@/components/ui/PageHeader"
+import { DuesClient } from "./DuesClient"
+
+interface SearchParams { classId?: string; batchId?: string; month?: string; year?: string }
+
+export default async function DuesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const params = await searchParams
+  const classId = params.classId ? Number(params.classId) : undefined
+  const batchId = params.batchId ? Number(params.batchId) : undefined
+  const month = params.month ? Number(params.month) : undefined
+  const year = params.year ? Number(params.year) : new Date().getFullYear()
+
+  const feeWhere: any = { status: { in: ["PENDING", "PARTIAL", "OVERDUE"] } }
+  if (month) feeWhere.month = month
+  if (year) feeWhere.year = year
+
+  const studentWhere: any = { isActive: true }
+  if (classId) studentWhere.classId = classId
+  if (batchId) studentWhere.batchId = batchId
+
+  const students = await prisma.student.findMany({
+    where: { ...studentWhere, studentFees: { some: feeWhere } },
+    include: {
+      class: { select: { name: true } },
+      batch: { select: { name: true } },
+      guardian: { select: { name: true, phone: true } },
+      studentFees: {
+        where: feeWhere,
+        include: { category: { select: { name: true } }, payments: { select: { amount: true } } },
+      },
+    },
+    orderBy: { name: "asc" },
+  })
+
+  const classes = await prisma.class.findMany({
+    orderBy: { order: "asc" },
+    include: { batches: { where: { isActive: true }, select: { id: true, name: true } } },
+  })
+
+  const dueStudents = students.map(s => ({
+    id: s.id,
+    studentId: s.studentId,
+    name: s.name,
+    class: s.class,
+    batch: s.batch,
+    guardian: s.guardian,
+    totalDue: s.studentFees.reduce((sum, f) => {
+      const paid = f.payments.reduce((ps, p) => ps + p.amount, 0)
+      return sum + Math.max(0, f.amount - f.discount - paid)
+    }, 0),
+    feeCount: s.studentFees.length,
+  }))
+
+  const totalDue = dueStudents.reduce((s, d) => s + d.totalDue, 0)
+
+  return (
+    <div>
+      <PageHeader
+        title="Due Report"
+        subtitle={`${dueStudents.length} student${dueStudents.length !== 1 ? "s" : ""} with outstanding fees · Total: BDT ${totalDue.toLocaleString()}`}
+        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Due Report" }]}
+      />
+      <DuesClient
+        students={dueStudents}
+        classes={classes as any}
+        currentClassId={classId}
+        currentBatchId={batchId}
+        currentMonth={month}
+        currentYear={year}
+      />
+    </div>
+  )
+}
