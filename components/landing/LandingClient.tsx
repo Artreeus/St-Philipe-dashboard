@@ -76,11 +76,11 @@ export function LandingClient() {
   const [smsPhone, setSmsPhone] = useState("+880 1712-345678")
   const [smsSending, setSmsSending] = useState(false)
   const [smsSentLogs, setSmsSentLogs] = useState<Array<{ id: number; text: string; time: string }>>([])
-  
+
   // Grade Calculator state
   const [calcObtained, setCalcObtained] = useState(82)
   const [calcTotal, setCalcTotal] = useState(100)
-  
+
   // Counter simulation
   const [studentCounter, setStudentCounter] = useState(1054)
 
@@ -95,7 +95,7 @@ export function LandingClient() {
   const percentage = Math.round((calcObtained / (calcTotal || 1)) * 100)
   let calculatedGrade = "F"
   let gradeColor = "text-red-500 bg-red-50 border-red-200"
-  
+
   if (percentage >= 80) {
     calculatedGrade = "A+"
     gradeColor = "text-emerald-600 bg-emerald-50 border-emerald-200"
@@ -254,14 +254,14 @@ export function LandingClient() {
               transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
               className="absolute -inset-4 bg-gradient-to-r from-[#1A2E6B]/20 to-[#3DB8E8]/20 rounded-3xl blur-2xl opacity-70"
             />
-            
+
             {/* Glass dashboard mockup */}
             <motion.div
               animate={{ y: [0, -10, 0] }}
               transition={{ repeat: Infinity, duration: 6, ease: "easeInOut" }}
               className="relative bg-white/80 backdrop-blur-xl border border-slate-200/90 rounded-2xl shadow-2xl shadow-blue-900/10 overflow-hidden transform hover:scale-[1.015] transition-transform duration-500"
             >
-              
+
               {/* Mockup Header */}
               <div className="bg-slate-900/5 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
@@ -309,7 +309,7 @@ export function LandingClient() {
                 {/* Simulated Main Widget - Interactive Grade preview */}
                 <div className="bg-slate-900 text-white rounded-xl p-4.5 space-y-3 relative overflow-hidden shadow-md">
                   <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-xl pointer-events-none" />
-                  
+
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-blue-400 flex items-center gap-1">
                       <Activity className="w-3 h-3" /> Live Simulator: Result Generator
@@ -330,7 +330,7 @@ export function LandingClient() {
                       onChange={(e) => setCalcObtained(Number(e.target.value))}
                       className="w-full h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-[#3DB8E8]"
                     />
-                    
+
                     <div className="flex items-center justify-between pt-2.5 border-t border-white/10">
                       <div>
                         <p className="text-[10px] text-slate-400">Calculated Percentage</p>
@@ -460,7 +460,7 @@ export function LandingClient() {
                   <h3 className="text-lg font-bold text-slate-800 mb-2.5 group-hover:text-[#1A2E6B] transition-colors">
                     {f.title}
                   </h3>
-                  
+
                   <p className="text-sm text-slate-500 leading-relaxed">
                     {f.desc}
                   </p>
@@ -518,7 +518,7 @@ export function LandingClient() {
               className="lg:col-span-7 bg-slate-950 text-slate-100 rounded-3xl p-6 shadow-2xl relative border border-slate-800 overflow-hidden"
             >
               <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
-              
+
               <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
                 <div className="flex items-center gap-2">
                   <Smartphone className="w-4 h-4 text-[#3DB8E8]" />
@@ -584,7 +584,7 @@ export function LandingClient() {
                 <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                   Transmission Console Logs
                 </p>
-                
+
                 {smsSentLogs.length === 0 ? (
                   <p className="text-xs text-slate-500 font-mono italic">
                     Console idle. Awaiting transmission...
@@ -647,11 +647,10 @@ export function LandingClient() {
                 <button
                   key={t.id}
                   onClick={() => setActiveTab(t.id)}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                    isSelected
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${isSelected
                       ? "bg-[#1A2E6B] text-white shadow"
                       : "text-slate-500 hover:text-[#1A2E6B] hover:bg-slate-200/50"
-                  }`}
+                    }`}
                 >
                   <Icon className="w-4 h-4" />
                   <span>{t.label}</span>
@@ -670,201 +669,201 @@ export function LandingClient() {
                 exit={{ opacity: 0, y: -15 }}
                 transition={{ duration: 0.25 }}
               >
-            {activeTab === "students" && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-5 space-y-4">
-                  <h3 className="text-xl font-bold text-slate-800">Unified Student Profiles</h3>
-                  <p className="text-sm text-slate-500 leading-relaxed">
-                    Our student directory captures comprehensive student details: photos, roll numbers, custom classes, guardian contact information, and dynamic statuses. 
-                  </p>
-                  <div className="space-y-2">
-                    {[
-                      "Searchable database with filters for batch and class",
-                      "Direct link to billing ledgers and SMS communication history",
-                      "Archiving mechanism to maintain accurate active rosters"
-                    ].map((bullet, i) => (
-                      <div key={i} className="flex items-center gap-2 text-xs text-slate-600">
-                        <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                        <span>{bullet}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="lg:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-150 space-y-3">
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Registry Screen Mock</p>
-                  <div className="divide-y divide-slate-100 bg-white border border-slate-200 rounded-lg overflow-hidden">
-                    {[
-                      { name: "Sazzad Hossain", class: "Class 10", batch: "Sunday Evening", phone: "+880 1712-345678", id: "ST-2026-004", status: "Active" },
-                      { name: "Tasnim Ara Begum", class: "Class 12", batch: "Friday Morning", phone: "+880 1923-998877", id: "ST-2026-011", status: "Active" },
-                    ].map((mock, i) => (
-                      <div key={i} className="p-3 flex items-center justify-between text-xs hover:bg-slate-50 transition-colors">
-                        <div>
-                          <p className="font-bold text-slate-800">{mock.name}</p>
-                          <p className="text-[10px] text-slate-400">{mock.id} · {mock.class} ({mock.batch})</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-medium text-slate-600">{mock.phone}</p>
-                          <span className="inline-block px-1.5 py-0.5 text-[9px] bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-full font-bold">
-                            {mock.status}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === "exams" && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-5 space-y-4">
-                  <h3 className="text-xl font-bold text-slate-800">Advanced Results Calculator</h3>
-                  <p className="text-sm text-slate-500 leading-relaxed">
-                    Tutors enter raw test marks and the system automatically compiles pass/fail states, grade metrics, averages, and ranks across all classes and batches.
-                  </p>
-                  <div className="space-y-2">
-                    {[
-                      "Configurable pass marks and grading schemes (A+, A, B, etc.)",
-                      "Automated rank generation based on obtained scores",
-                      "Downloadable CSV result reports & direct-to-guardian SMS dispatch"
-                    ].map((bullet, i) => (
-                      <div key={i} className="flex items-center gap-2 text-xs text-slate-600">
-                        <Check className="w-4 h-4 text-purple-500 flex-shrink-0" />
-                        <span>{bullet}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="lg:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-150 space-y-3">
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Exam Results Sheet Mock</p>
-                  <div className="bg-white border border-slate-200 rounded-lg overflow-hidden text-xs">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-400 uppercase">
-                          <th className="p-2.5">Student</th>
-                          <th className="p-2.5 text-center">Marks</th>
-                          <th className="p-2.5 text-center">Grade</th>
-                          <th className="p-2.5 text-center">Rank</th>
-                          <th className="p-2.5 text-right">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
+                {activeTab === "students" && (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div className="lg:col-span-5 space-y-4">
+                      <h3 className="text-xl font-bold text-slate-800">Unified Student Profiles</h3>
+                      <p className="text-sm text-slate-500 leading-relaxed">
+                        Our student directory captures comprehensive student details: photos, roll numbers, custom classes, guardian contact information, and dynamic statuses.
+                      </p>
+                      <div className="space-y-2">
                         {[
-                          { name: "Sazzad Hossain", marks: "85 / 100", grade: "A+", rank: "1st", status: "Passed", statusColor: "text-emerald-600 bg-emerald-55/10" },
-                          { name: "Mustafa Kamal", marks: "74 / 100", grade: "A", rank: "2nd", status: "Passed", statusColor: "text-emerald-600 bg-emerald-55/10" },
-                          { name: "Junaid Ahmed", marks: "31 / 100", grade: "F", rank: "3rd", status: "Failed", statusColor: "text-rose-600 bg-rose-55/10" },
+                          "Searchable database with filters for batch and class",
+                          "Direct link to billing ledgers and SMS communication history",
+                          "Archiving mechanism to maintain accurate active rosters"
+                        ].map((bullet, i) => (
+                          <div key={i} className="flex items-center gap-2 text-xs text-slate-600">
+                            <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+                            <span>{bullet}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="lg:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-150 space-y-3">
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Registry Screen Mock</p>
+                      <div className="divide-y divide-slate-100 bg-white border border-slate-200 rounded-lg overflow-hidden">
+                        {[
+                          { name: "Sazzad Hossain", class: "Class 10", batch: "Sunday Evening", phone: "+880 1712-345678", id: "ST-2026-004", status: "Active" },
+                          { name: "Tasnim Ara Begum", class: "Class 12", batch: "Friday Morning", phone: "+880 1923-998877", id: "ST-2026-011", status: "Active" },
                         ].map((mock, i) => (
-                          <tr key={i} className="hover:bg-slate-50">
-                            <td className="p-2.5 font-bold text-slate-800">{mock.name}</td>
-                            <td className="p-2.5 text-center font-mono">{mock.marks}</td>
-                            <td className="p-2.5 text-center"><span className="font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">{mock.grade}</span></td>
-                            <td className="p-2.5 text-center font-bold text-slate-500">{mock.rank}</td>
-                            <td className="p-2.5 text-right">
-                              <span className={`inline-block px-1.5 py-0.5 text-[10px] font-bold rounded ${mock.statusColor}`}>
+                          <div key={i} className="p-3 flex items-center justify-between text-xs hover:bg-slate-50 transition-colors">
+                            <div>
+                              <p className="font-bold text-slate-800">{mock.name}</p>
+                              <p className="text-[10px] text-slate-400">{mock.id} · {mock.class} ({mock.batch})</p>
+                            </div>
+                            <div className="text-right">
+                              <p className="font-medium text-slate-600">{mock.phone}</p>
+                              <span className="inline-block px-1.5 py-0.5 text-[9px] bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-full font-bold">
                                 {mock.status}
                               </span>
-                            </td>
-                          </tr>
+                            </div>
+                          </div>
                         ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === "fees" && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-5 space-y-4">
-                  <h3 className="text-xl font-bold text-slate-800">Dynamic Ledgers & Dues Tracking</h3>
-                  <p className="text-sm text-slate-500 leading-relaxed">
-                    Never lose track of center revenue. The ledger handles assigning categories (e.g. tuition, model tests), recording partial or full payments, and generating dynamic PDF-ready receipts.
-                  </p>
-                  <div className="space-y-2">
-                    {[
-                      "Monthly recurring billing auto-assignment",
-                      "Support for cash, bank transfers, and mobile banking portals",
-                      "Visual badge coding for unpaid, partial, overdue, and paid states"
-                    ].map((bullet, i) => (
-                      <div key={i} className="flex items-center gap-2 text-xs text-slate-600">
-                        <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                        <span>{bullet}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="lg:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-150 space-y-3">
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Student Billing Ledger Mock</p>
-                  <div className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3 text-xs">
-                    <div className="flex items-center justify-between font-bold text-slate-800 border-b border-slate-100 pb-2">
-                      <span>Tuition Fee — June 2026</span>
-                      <span className="text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded text-[10px]">PAID</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-y-2 text-slate-500">
-                      <div>
-                        <p className="text-[10px]">Assigned Amount</p>
-                        <p className="font-bold text-slate-800">৳3,000</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px]">Payment Method</p>
-                        <p className="font-bold text-slate-800">Mobile Banking (bKash)</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px]">Paid Date</p>
-                        <p className="font-bold text-slate-800">June 08, 2026</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px]">Receipt Number</p>
-                        <p className="font-bold text-slate-800 font-mono">REC-63910</p>
                       </div>
                     </div>
                   </div>
-                </div>
-              </div>
-            )}
+                )}
 
-            {activeTab === "access" && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-5 space-y-4">
-                  <h3 className="text-xl font-bold text-slate-800">Granular Security & Logging</h3>
-                  <p className="text-sm text-slate-500 leading-relaxed">
-                    St. Philipe Academic handles security with 7 access levels. The system log tracks admin operations to ensure accountability.
-                  </p>
-                  <div className="space-y-2">
-                    {[
-                      "Defined roles: Super Admin, Admin, Accountant, Teacher, Read-Only, etc.",
-                      "Tamper-proof backend log of creation, editing, and deletion operations",
-                      "Controlled permissions block unauthorized modifications"
-                    ].map((bullet, i) => (
-                      <div key={i} className="flex items-center gap-2 text-xs text-slate-600">
-                        <Check className="w-4 h-4 text-rose-500 flex-shrink-0" />
-                        <span>{bullet}</span>
+                {activeTab === "exams" && (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div className="lg:col-span-5 space-y-4">
+                      <h3 className="text-xl font-bold text-slate-800">Advanced Results Calculator</h3>
+                      <p className="text-sm text-slate-500 leading-relaxed">
+                        Tutors enter raw test marks and the system automatically compiles pass/fail states, grade metrics, averages, and ranks across all classes and batches.
+                      </p>
+                      <div className="space-y-2">
+                        {[
+                          "Configurable pass marks and grading schemes (A+, A, B, etc.)",
+                          "Automated rank generation based on obtained scores",
+                          "Downloadable CSV result reports & direct-to-guardian SMS dispatch"
+                        ].map((bullet, i) => (
+                          <div key={i} className="flex items-center gap-2 text-xs text-slate-600">
+                            <Check className="w-4 h-4 text-purple-500 flex-shrink-0" />
+                            <span>{bullet}</span>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="lg:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-150 space-y-3">
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Access Controls Panel Mock</p>
-                  <div className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-2.5 text-xs">
-                    {[
-                      { role: "SUPER_ADMIN", desc: "Full database read/write/delete permissions" },
-                      { role: "ACCOUNTANT", desc: "Access fee ledgers, reports, and billing data" },
-                      { role: "TEACHER", desc: "View student lists and input exam result scores" },
-                    ].map((priv, idx) => (
-                      <div key={idx} className="flex items-start gap-3">
-                        <span className="bg-[#1A2E6B] text-white px-2 py-0.5 rounded text-[9px] font-mono font-bold w-24 text-center flex-shrink-0 mt-0.5">
-                          {priv.role}
-                        </span>
-                        <p className="text-slate-600">{priv.desc}</p>
+                    </div>
+                    <div className="lg:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-150 space-y-3">
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Exam Results Sheet Mock</p>
+                      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden text-xs">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-400 uppercase">
+                              <th className="p-2.5">Student</th>
+                              <th className="p-2.5 text-center">Marks</th>
+                              <th className="p-2.5 text-center">Grade</th>
+                              <th className="p-2.5 text-center">Rank</th>
+                              <th className="p-2.5 text-right">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {[
+                              { name: "Sazzad Hossain", marks: "85 / 100", grade: "A+", rank: "1st", status: "Passed", statusColor: "text-emerald-600 bg-emerald-55/10" },
+                              { name: "Mustafa Kamal", marks: "74 / 100", grade: "A", rank: "2nd", status: "Passed", statusColor: "text-emerald-600 bg-emerald-55/10" },
+                              { name: "Junaid Ahmed", marks: "31 / 100", grade: "F", rank: "3rd", status: "Failed", statusColor: "text-rose-600 bg-rose-55/10" },
+                            ].map((mock, i) => (
+                              <tr key={i} className="hover:bg-slate-50">
+                                <td className="p-2.5 font-bold text-slate-800">{mock.name}</td>
+                                <td className="p-2.5 text-center font-mono">{mock.marks}</td>
+                                <td className="p-2.5 text-center"><span className="font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">{mock.grade}</span></td>
+                                <td className="p-2.5 text-center font-bold text-slate-500">{mock.rank}</td>
+                                <td className="p-2.5 text-right">
+                                  <span className={`inline-block px-1.5 py-0.5 text-[10px] font-bold rounded ${mock.statusColor}`}>
+                                    {mock.status}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
-                    ))}
+                    </div>
                   </div>
-                </div>
-              </div>
-            )}
-          </motion.div>
-        </AnimatePresence>
-      </div>
+                )}
+
+                {activeTab === "fees" && (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div className="lg:col-span-5 space-y-4">
+                      <h3 className="text-xl font-bold text-slate-800">Dynamic Ledgers & Dues Tracking</h3>
+                      <p className="text-sm text-slate-500 leading-relaxed">
+                        Never lose track of center revenue. The ledger handles assigning categories (e.g. tuition, model tests), recording partial or full payments, and generating dynamic PDF-ready receipts.
+                      </p>
+                      <div className="space-y-2">
+                        {[
+                          "Monthly recurring billing auto-assignment",
+                          "Support for cash, bank transfers, and mobile banking portals",
+                          "Visual badge coding for unpaid, partial, overdue, and paid states"
+                        ].map((bullet, i) => (
+                          <div key={i} className="flex items-center gap-2 text-xs text-slate-600">
+                            <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+                            <span>{bullet}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="lg:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-150 space-y-3">
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Student Billing Ledger Mock</p>
+                      <div className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3 text-xs">
+                        <div className="flex items-center justify-between font-bold text-slate-800 border-b border-slate-100 pb-2">
+                          <span>Tuition Fee — June 2026</span>
+                          <span className="text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded text-[10px]">PAID</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-y-2 text-slate-500">
+                          <div>
+                            <p className="text-[10px]">Assigned Amount</p>
+                            <p className="font-bold text-slate-800">৳3,000</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px]">Payment Method</p>
+                            <p className="font-bold text-slate-800">Mobile Banking (bKash)</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px]">Paid Date</p>
+                            <p className="font-bold text-slate-800">June 08, 2026</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px]">Receipt Number</p>
+                            <p className="font-bold text-slate-800 font-mono">REC-63910</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === "access" && (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div className="lg:col-span-5 space-y-4">
+                      <h3 className="text-xl font-bold text-slate-800">Granular Security & Logging</h3>
+                      <p className="text-sm text-slate-500 leading-relaxed">
+                        St. Philipe Academic handles security with 7 access levels. The system log tracks admin operations to ensure accountability.
+                      </p>
+                      <div className="space-y-2">
+                        {[
+                          "Defined roles: Super Admin, Admin, Accountant, Teacher, Read-Only, etc.",
+                          "Tamper-proof backend log of creation, editing, and deletion operations",
+                          "Controlled permissions block unauthorized modifications"
+                        ].map((bullet, i) => (
+                          <div key={i} className="flex items-center gap-2 text-xs text-slate-600">
+                            <Check className="w-4 h-4 text-rose-500 flex-shrink-0" />
+                            <span>{bullet}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="lg:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-150 space-y-3">
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Access Controls Panel Mock</p>
+                      <div className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-2.5 text-xs">
+                        {[
+                          { role: "SUPER_ADMIN", desc: "Full database read/write/delete permissions" },
+                          { role: "ACCOUNTANT", desc: "Access fee ledgers, reports, and billing data" },
+                          { role: "TEACHER", desc: "View student lists and input exam result scores" },
+                        ].map((priv, idx) => (
+                          <div key={idx} className="flex items-start gap-3">
+                            <span className="bg-[#1A2E6B] text-white px-2 py-0.5 rounded text-[9px] font-mono font-bold w-24 text-center flex-shrink-0 mt-0.5">
+                              {priv.role}
+                            </span>
+                            <p className="text-slate-600">{priv.desc}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
       </section>
 
@@ -873,7 +872,7 @@ export function LandingClient() {
         {/* Subtle geometric circles */}
         <div className="absolute top-1/2 left-0 -translate-y-1/2 w-64 h-64 bg-white/5 rounded-full blur-2xl pointer-events-none" />
         <div className="absolute top-0 right-10 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
-        
+
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
           whileInView={{ opacity: 1, scale: 1 }}
@@ -914,7 +913,10 @@ export function LandingClient() {
             </p>
           </div>
           <div className="md:col-span-6 md:text-right space-y-2">
-            <p className="text-xs text-slate-500">© {new Date().getFullYear()} St. Philipe Academic. All rights reserved.</p>
+            <p className="text-xs text-slate-500">
+              © {new Date().getFullYear()} St. Philipe Academic. All rights reserved. <br className="md:hidden" />
+              Developed by <a href="https://hasan0481.netlify.app/" target="_blank" rel="noopener noreferrer" className="text-[#3DB8E8] hover:underline font-semibold">Mahamudul Hasan </a>
+            </p>
             <p className="text-[10px] text-slate-600 font-mono">Build v2.4.1 · Verified SSL Secured Portal</p>
           </div>
         </div>
