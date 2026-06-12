@@ -17,6 +17,8 @@ import {
   Building2,
   AlertCircle,
   Bell,
+  CreditCard,
+  Receipt,
 } from "lucide-react"
 import type { RoleName } from "@prisma/client"
 
@@ -68,6 +70,18 @@ const NAV_ITEMS: NavItem[] = [
     label: "Due Report",
     href: "/dashboard/dues",
     icon: AlertCircle,
+    roles: ["SUPER_ADMIN", "ADMIN", "ACCOUNTANT"],
+  },
+  {
+    label: "Fee Status",
+    href: "/dashboard/fee-status",
+    icon: CreditCard,
+    roles: ["SUPER_ADMIN", "ADMIN", "ACCOUNTANT"],
+  },
+  {
+    label: "Expenses",
+    href: "/dashboard/expenses",
+    icon: Receipt,
     roles: ["SUPER_ADMIN", "ADMIN", "ACCOUNTANT"],
   },
   {
