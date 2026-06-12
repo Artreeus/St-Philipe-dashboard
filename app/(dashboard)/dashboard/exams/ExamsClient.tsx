@@ -176,7 +176,7 @@ export function ExamsClient({ exams, total, page, pages, classes, currentClassId
                             <Link href={`/dashboard/exams/${exam.id}/result`} className="p-1.5 text-gray-400 hover:text-[#C8922A] rounded hover:bg-gray-100" title="View Results">
                               <ClipboardList className="w-3.5 h-3.5" />
                             </Link>
-                            <Link href={`/dashboard/exams/${exam.id}/sms`} className="p-1.5 text-gray-400 hover:text-[#3DB8E8] rounded hover:bg-gray-100" title="Send SMS">
+                            <Link href={`/dashboard/exams/${exam.id}/result`} className="p-1.5 text-gray-400 hover:text-[#3DB8E8] rounded hover:bg-gray-100" title="Send Result SMS">
                               <Send className="w-3.5 h-3.5" />
                             </Link>
                             <button onClick={() => archive(exam.id)} disabled={acting === exam.id}

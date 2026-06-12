@@ -24,6 +24,8 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
     orderBy: [{ rank: "asc" }, { student: { name: "asc" } }],
   })
 
+  const smsTemplate = await prisma.smsTemplate.findFirst({ where: { name: "exam_result", isActive: true } })
+
   const TYPE_LABELS: Record<string, string> = {
     WEEKLY: "Weekly", MONTHLY: "Monthly", MODEL_TEST: "Model Test",
     SUBJECT_TEST: "Subject Test", FINAL: "Final",
@@ -52,6 +54,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
         status={exam.status}
         marks={marks as any}
         examTitle={exam.title}
+        smsTemplate={smsTemplate ? { name: smsTemplate.name, body: smsTemplate.body, variables: smsTemplate.variables } : null}
       />
     </div>
   )

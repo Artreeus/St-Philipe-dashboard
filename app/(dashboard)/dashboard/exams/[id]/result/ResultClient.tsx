@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { Button } from "@/components/ui/Button"
 import { Badge } from "@/components/ui/Badge"
+import { Modal } from "@/components/ui/Modal"
 import { gradeLabel, gradeColor } from "@/lib/grading"
-import { Send, Download } from "lucide-react"
+import { Send, Download, MessageSquare } from "lucide-react"
 import type { Grade } from "@prisma/client"
 
 interface MarkRow {
@@ -20,6 +21,8 @@ interface MarkRow {
   student: { id: string; studentId: string; name: string; photoUrl: string | null; roll: string | null }
 }
 
+interface SmsTemplate { name: string; body: string; variables: string[] }
+
 interface Props {
   examId: number
   totalMarks: number
@@ -27,20 +30,34 @@ interface Props {
   status: string
   marks: MarkRow[]
   examTitle: string
+  smsTemplate: SmsTemplate | null
 }
 
-export function ResultClient({ examId, totalMarks, passMarks, status, marks, examTitle }: Props) {
+function renderPreview(body: string, examTitle: string, totalMarks: number) {
+  return body
+    .replace(/\{guardian_name\}/g, "Mr. Mohammad Hasan")
+    .replace(/\{student_name\}/g, "Sazzad Hossain")
+    .replace(/\{obtained\}/g, "85")
+    .replace(/\{total\}/g, String(totalMarks))
+    .replace(/\{percentage\}/g, "85.0")
+    .replace(/\{exam_title\}/g, examTitle)
+    .replace(/\{grade\}/g, "A+")
+    .replace(/\{result\}/g, "Passed")
+}
+
+export function ResultClient({ examId, totalMarks, passMarks, status, marks, examTitle, smsTemplate }: Props) {
   const router = useRouter()
   const [sending, setSending] = useState(false)
   const [sentCount, setSentCount] = useState<number | null>(null)
+  const [showSmsModal, setShowSmsModal] = useState(false)
 
   const passed = marks.filter(m => !m.isAbsent && (m.obtainedMarks ?? 0) >= passMarks).length
   const absent = marks.filter(m => m.isAbsent).length
   const failed = marks.length - passed - absent
 
   async function sendSms() {
-    if (!confirm(`Send result SMS to all ${marks.length} students' guardians?`)) return
     setSending(true)
+    setShowSmsModal(false)
     const res = await fetch(`/api/exams/${examId}/sms`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -88,7 +105,7 @@ export function ResultClient({ examId, totalMarks, passMarks, status, marks, exa
       {/* Actions */}
       <div className="flex items-center gap-2 flex-wrap">
         {status === "PUBLISHED" && (
-          <Button size="sm" onClick={sendSms} loading={sending}>
+          <Button size="sm" onClick={() => setShowSmsModal(true)} loading={sending}>
             <Send className="w-3.5 h-3.5" /> Send Result SMS
           </Button>
         )}
@@ -102,6 +119,55 @@ export function ResultClient({ examId, totalMarks, passMarks, status, marks, exa
           <span className="text-sm text-green-600 font-medium">✓ Sent to {sentCount} guardian{sentCount !== 1 ? "s" : ""}</span>
         )}
       </div>
+
+      {/* SMS preview modal */}
+      <Modal open={showSmsModal} onClose={() => setShowSmsModal(false)} title="Send Result SMS">
+        <div className="space-y-4">
+          {smsTemplate ? (
+            <>
+              <div className="flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-[#3DB8E8]" />
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Template</span>
+                <span className="ml-1 px-2 py-0.5 rounded bg-[#1A2E6B]/10 text-[#1A2E6B] text-xs font-mono">{smsTemplate.name}</span>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Template body</p>
+                <div className="bg-gray-50 rounded-lg p-3 text-sm font-mono whitespace-pre-wrap text-gray-700 border border-gray-200">
+                  {smsTemplate.body.split(/(\{[^}]+\})/g).map((part, i) =>
+                    /^\{[^}]+\}$/.test(part)
+                      ? <span key={i} className="bg-[#3DB8E8]/20 text-[#1A2E6B] rounded px-0.5 font-semibold">{part}</span>
+                      : <span key={i}>{part}</span>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Sample message</p>
+                <div className="bg-green-50 rounded-lg p-3 text-sm text-gray-800 border border-green-200 whitespace-pre-wrap">
+                  {renderPreview(smsTemplate.body, examTitle, totalMarks)}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex items-start gap-2 bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm text-yellow-800">
+              <span className="font-bold">!</span>
+              <span>No active <span className="font-mono">exam_result</span> SMS template found. Create one in Settings → SMS Templates.</span>
+            </div>
+          )}
+
+          <p className="text-sm text-gray-600">
+            This will send to <span className="font-semibold text-[#1A2E6B]">{marks.length} guardian{marks.length !== 1 ? "s" : ""}</span>.
+          </p>
+
+          <div className="flex gap-2 pt-1">
+            <Button onClick={sendSms} loading={sending} disabled={!smsTemplate}>
+              <Send className="w-3.5 h-3.5" /> Confirm &amp; Send
+            </Button>
+            <Button variant="outline" onClick={() => setShowSmsModal(false)}>Cancel</Button>
+          </div>
+        </div>
+      </Modal>
 
       {/* Result table */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden print:shadow-none">
