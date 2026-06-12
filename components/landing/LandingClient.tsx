@@ -363,10 +363,28 @@ export function LandingClient() {
       {/* Stats Bar (Sleek Glass Cards) */}
       <section className="relative z-10 py-12 border-t border-b border-slate-200 bg-white">
         <div className="max-w-6xl mx-auto px-6">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            {STATS.map((s, idx) => (
-              <div
+          <motion.div
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-60px" }}
+            variants={{
+              hidden: { opacity: 0 },
+              show: {
+                opacity: 1,
+                transition: {
+                  staggerChildren: 0.1
+                }
+              }
+            }}
+            className="grid grid-cols-2 lg:grid-cols-4 gap-6"
+          >
+            {STATS.map((s) => (
+              <motion.div
                 key={s.label}
+                variants={{
+                  hidden: { opacity: 0, y: 20 },
+                  show: { opacity: 1, y: 0 }
+                }}
                 className="bg-slate-50 border border-slate-150 rounded-2xl p-5 hover:bg-slate-100/50 hover:shadow-md transition-all duration-300 transform hover:-translate-y-0.5 group"
               >
                 <p className="text-3xl font-black text-[#1A2E6B] font-mono tracking-tight group-hover:scale-105 transition-transform duration-300">
@@ -374,16 +392,22 @@ export function LandingClient() {
                 </p>
                 <p className="text-sm font-bold text-slate-800 mt-2">{s.label}</p>
                 <p className="text-xs text-slate-400 mt-1">{s.description}</p>
-              </div>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* Features Grid Section */}
       <section id="features" className="py-20 lg:py-28 relative z-10 bg-slate-50">
         <div className="max-w-6xl mx-auto px-6 space-y-16">
-          <div className="text-center space-y-4 max-w-xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 25 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="text-center space-y-4 max-w-xl mx-auto"
+          >
             <div className="inline-block bg-[#1A2E6B]/5 text-[#1A2E6B] text-[11px] font-bold tracking-widest uppercase px-3 py-1 rounded-full">
               Comprehensive Suite
             </div>
@@ -393,15 +417,34 @@ export function LandingClient() {
             <p className="text-slate-500 text-sm sm:text-base leading-relaxed">
               Every tool and view is optimized for speed and utility. Eliminate paperwork and manage your academy with a high-fidelity system.
             </p>
-          </div>
+          </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {FEATURES.map(f => {
+          <motion.div
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-100px" }}
+            variants={{
+              hidden: { opacity: 0 },
+              show: {
+                opacity: 1,
+                transition: {
+                  staggerChildren: 0.08
+                }
+              }
+            }}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+          >
+            {FEATURES.map((f) => {
               const Icon = f.icon
               return (
-                <div
+                <motion.div
                   key={f.title}
-                  className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm hover:shadow-xl hover:border-slate-350 transition-all duration-300 relative overflow-hidden group"
+                  variants={{
+                    hidden: { opacity: 0, y: 25 },
+                    show: { opacity: 1, y: 0 }
+                  }}
+                  whileHover={{ y: -8, scale: 1.015 }}
+                  className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm hover:shadow-xl hover:border-slate-350 transition-all duration-300 relative overflow-hidden group cursor-default"
                 >
                   {/* Glow backdrop on hover */}
                   <div
@@ -421,10 +464,10 @@ export function LandingClient() {
                   <p className="text-sm text-slate-500 leading-relaxed">
                     {f.desc}
                   </p>
-                </div>
+                </motion.div>
               )
             })}
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -433,7 +476,13 @@ export function LandingClient() {
         <div className="max-w-6xl mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left side: Intro to interactive demo */}
-            <div className="lg:col-span-5 space-y-6">
+            <motion.div
+              initial={{ opacity: 0, x: -35 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7, ease: "easeOut" }}
+              className="lg:col-span-5 space-y-6"
+            >
               <div className="inline-block bg-[#3DB8E8]/10 text-[#1A2E6B] text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full">
                 Live Interactive Sandbox
               </div>
@@ -458,10 +507,16 @@ export function LandingClient() {
               <p className="text-slate-400 text-xs">
                 * Test sending simulated messages on the right. Logs will appear inside the dashboard console in real time.
               </p>
-            </div>
+            </motion.div>
 
             {/* Right side: The SMS Simulator Sandbox */}
-            <div className="lg:col-span-7 bg-slate-950 text-slate-100 rounded-3xl p-6 shadow-2xl relative border border-slate-800 overflow-hidden">
+            <motion.div
+              initial={{ opacity: 0, x: 35 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7, ease: "easeOut" }}
+              className="lg:col-span-7 bg-slate-950 text-slate-100 rounded-3xl p-6 shadow-2xl relative border border-slate-800 overflow-hidden"
+            >
               <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
               
               <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
@@ -549,7 +604,7 @@ export function LandingClient() {
                 )}
               </div>
 
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
@@ -557,17 +612,29 @@ export function LandingClient() {
       {/* Feature Deep Dive (Interactive Tab Section) */}
       <section className="py-20 lg:py-28 relative z-10 bg-slate-50 border-t border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-6 space-y-12">
-          <div className="text-center space-y-4 max-w-xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="text-center space-y-4 max-w-xl mx-auto"
+          >
             <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
               Interactive Dashboard Deep-Dive
             </h2>
             <p className="text-slate-500 text-sm">
               Select a module to view its simplified layout structure and operational overview.
             </p>
-          </div>
+          </motion.div>
 
           {/* Tabs header */}
-          <div className="flex flex-wrap items-center justify-center gap-2 border-b border-slate-200 pb-2">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+            className="flex flex-wrap items-center justify-center gap-2 border-b border-slate-200 pb-2"
+          >
             {[
               { id: "students", label: "Student Registry", icon: GraduationCap },
               { id: "exams", label: "Results Engine", icon: ClipboardList },
@@ -591,10 +658,18 @@ export function LandingClient() {
                 </button>
               )
             })}
-          </div>
+          </motion.div>
 
           {/* Tabs Body / Previews */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8 shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8 shadow-sm overflow-hidden">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -15 }}
+                transition={{ duration: 0.25 }}
+              >
             {activeTab === "students" && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-5 space-y-4">
@@ -787,7 +862,9 @@ export function LandingClient() {
                 </div>
               </div>
             )}
-          </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
         </div>
       </section>
 
@@ -797,7 +874,13 @@ export function LandingClient() {
         <div className="absolute top-1/2 left-0 -translate-y-1/2 w-64 h-64 bg-white/5 rounded-full blur-2xl pointer-events-none" />
         <div className="absolute top-0 right-10 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
         
-        <div className="max-w-4xl mx-auto px-6 text-center space-y-8 relative z-10">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          whileInView={{ opacity: 1, scale: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.7, ease: "easeOut" }}
+          className="max-w-4xl mx-auto px-6 text-center space-y-8 relative z-10"
+        >
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
             Ready To Streamline Your Institution?
           </h2>
@@ -813,7 +896,7 @@ export function LandingClient() {
               <span>Login to Dashboard</span>
             </Link>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* Footer */}
