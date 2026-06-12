@@ -1,0 +1,183 @@
+"use client"
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import Image from "next/image"
+import { Button } from "@/components/ui/Button"
+import { Badge } from "@/components/ui/Badge"
+import { gradeLabel, gradeColor } from "@/lib/grading"
+import { Send, Download } from "lucide-react"
+import type { Grade } from "@prisma/client"
+
+interface MarkRow {
+  id: number
+  studentId: string
+  obtainedMarks: number | null
+  isAbsent: boolean
+  isRetake: boolean
+  grade: Grade | null
+  rank: number | null
+  remarks: string | null
+  student: { id: string; studentId: string; name: string; photoUrl: string | null; roll: string | null }
+}
+
+interface Props {
+  examId: number
+  totalMarks: number
+  passMarks: number
+  status: string
+  marks: MarkRow[]
+  examTitle: string
+}
+
+export function ResultClient({ examId, totalMarks, passMarks, status, marks, examTitle }: Props) {
+  const router = useRouter()
+  const [sending, setSending] = useState(false)
+  const [sentCount, setSentCount] = useState<number | null>(null)
+
+  const passed = marks.filter(m => !m.isAbsent && (m.obtainedMarks ?? 0) >= passMarks).length
+  const absent = marks.filter(m => m.isAbsent).length
+  const failed = marks.length - passed - absent
+
+  async function sendSms() {
+    if (!confirm(`Send result SMS to all ${marks.length} students' guardians?`)) return
+    setSending(true)
+    const res = await fetch(`/api/exams/${examId}/sms`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    })
+    const data = await res.json()
+    setSending(false)
+    setSentCount(data.sent ?? 0)
+    router.refresh()
+  }
+
+  function exportCsv() {
+    const header = "Rank,Name,Student ID,Roll,Marks,Percentage,Grade,Result,Remarks"
+    const rows = marks.map(m => {
+      const obtained = m.isAbsent ? "Absent" : (m.obtainedMarks ?? "")
+      const pct = m.isAbsent || m.obtainedMarks === null ? "" : ((m.obtainedMarks / totalMarks) * 100).toFixed(1) + "%"
+      const grade = m.grade ? gradeLabel(m.grade) : ""
+      const result = m.isAbsent ? "Absent" : (m.obtainedMarks ?? 0) >= passMarks ? "Passed" : "Failed"
+      return [m.rank ?? "", m.student.name, m.student.studentId, m.student.roll ?? "", obtained, pct, grade, result, m.remarks ?? ""].join(",")
+    })
+    const csv = [header, ...rows].join("\n")
+    const blob = new Blob([csv], { type: "text/csv" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a"); a.href = url; a.download = `${examTitle}.csv`; a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { label: "Total", value: marks.length, color: "text-[#1A2E6B]" },
+          { label: "Passed", value: passed, color: "text-green-600" },
+          { label: "Failed", value: failed, color: "text-red-500" },
+          { label: "Absent", value: absent, color: "text-gray-400" },
+        ].map(s => (
+          <div key={s.label} className="bg-white rounded-xl border border-gray-200 p-4 text-center">
+            <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
+            <p className="text-xs text-gray-400 mt-0.5">{s.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Actions */}
+      <div className="flex items-center gap-2 flex-wrap">
+        {status === "PUBLISHED" && (
+          <Button size="sm" onClick={sendSms} loading={sending}>
+            <Send className="w-3.5 h-3.5" /> Send Result SMS
+          </Button>
+        )}
+        <Button size="sm" variant="outline" onClick={exportCsv}>
+          <Download className="w-3.5 h-3.5" /> Export CSV
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => window.print()}>
+          Print
+        </Button>
+        {sentCount !== null && (
+          <span className="text-sm text-green-600 font-medium">✓ Sent to {sentCount} guardian{sentCount !== 1 ? "s" : ""}</span>
+        )}
+      </div>
+
+      {/* Result table */}
+      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden print:shadow-none">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <th className="text-center px-3 py-3 w-12">Rank</th>
+                <th className="text-left px-4 py-3">Student</th>
+                <th className="text-center px-4 py-3">Marks</th>
+                <th className="text-center px-4 py-3">%</th>
+                <th className="text-center px-4 py-3">Grade</th>
+                <th className="text-center px-4 py-3">Result</th>
+                <th className="text-left px-4 py-3">Remarks</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {marks.map(m => {
+                const obtained = m.isAbsent ? null : m.obtainedMarks
+                const pct = obtained !== null ? ((obtained / totalMarks) * 100).toFixed(1) : null
+                const passed = obtained !== null && obtained >= passMarks
+
+                return (
+                  <tr key={m.id} className={`hover:bg-gray-50 transition-colors ${m.isAbsent ? "opacity-60" : ""}`}>
+                    <td className="px-3 py-2.5 text-center">
+                      {m.rank ? (
+                        <span className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold
+                          ${m.rank === 1 ? "bg-yellow-400 text-yellow-900" : m.rank === 2 ? "bg-gray-300 text-gray-700" : m.rank === 3 ? "bg-orange-300 text-orange-800" : "bg-gray-100 text-gray-600"}`}>
+                          {m.rank}
+                        </span>
+                      ) : <span className="text-gray-300">—</span>}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        {m.student.photoUrl ? (
+                          <Image src={m.student.photoUrl} alt={m.student.name} width={28} height={28} className="w-7 h-7 rounded-full object-cover" />
+                        ) : (
+                          <div className="w-7 h-7 rounded-full bg-[#1A2E6B]/10 flex items-center justify-center">
+                            <span className="text-[#1A2E6B] text-xs font-bold">{m.student.name.charAt(0)}</span>
+                          </div>
+                        )}
+                        <div>
+                          <p className="font-medium text-gray-900">{m.student.name}</p>
+                          <p className="text-xs text-gray-400">{m.student.studentId}{m.student.roll ? ` · Roll ${m.student.roll}` : ""}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 text-center font-mono">
+                      {m.isAbsent ? <span className="text-gray-400">Absent</span> : `${obtained ?? "—"} / ${totalMarks}`}
+                    </td>
+                    <td className="px-4 py-2.5 text-center text-gray-600">{pct ? `${pct}%` : "—"}</td>
+                    <td className="px-4 py-2.5 text-center">
+                      {m.grade ? (
+                        <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${gradeColor(m.grade)}`}>
+                          {gradeLabel(m.grade)}
+                        </span>
+                      ) : <span className="text-gray-300">—</span>}
+                      {m.isRetake && <span className="ml-1 text-xs text-[#C8922A]">(R)</span>}
+                    </td>
+                    <td className="px-4 py-2.5 text-center">
+                      {m.isAbsent ? (
+                        <Badge variant="inactive">Absent</Badge>
+                      ) : passed ? (
+                        <Badge variant="active">Passed</Badge>
+                      ) : (
+                        <Badge variant="destructive">Failed</Badge>
+                      )}
+                    </td>
+                    <td className="px-4 py-2.5 text-gray-500 text-xs">{m.remarks || "—"}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  )
+}
