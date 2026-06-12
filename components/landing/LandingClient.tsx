@@ -648,8 +648,8 @@ export function LandingClient() {
                   key={t.id}
                   onClick={() => setActiveTab(t.id)}
                   className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${isSelected
-                      ? "bg-[#1A2E6B] text-white shadow"
-                      : "text-slate-500 hover:text-[#1A2E6B] hover:bg-slate-200/50"
+                    ? "bg-[#1A2E6B] text-white shadow"
+                    : "text-slate-500 hover:text-[#1A2E6B] hover:bg-slate-200/50"
                     }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -915,7 +915,7 @@ export function LandingClient() {
           <div className="md:col-span-6 md:text-right space-y-2">
             <p className="text-xs text-slate-500">
               © {new Date().getFullYear()} St. Philipe Academic. All rights reserved. <br className="md:hidden" />
-              Developed by <a href="https://hasan0481.netlify.app/" target="_blank" rel="noopener noreferrer" className="text-[#3DB8E8] hover:underline font-semibold">Mahamudul Hasan </a>
+              Developed by <a href="https://hasan0481.netlify.app/" target="_blank" rel="noopener noreferrer" className="text-[#3DB8E8] hover:underline font-semibold">Mahamudul Hasan</a>
             </p>
             <p className="text-[10px] text-slate-600 font-mono">Build v2.4.1 · Verified SSL Secured Portal</p>
           </div>
