@@ -163,9 +163,9 @@ export function LandingClient() {
           </div>
 
           <div className="flex items-center gap-4">
-            <a href="#features" className="text-sm font-medium text-slate-600 hover:text-[#1A2E6B] hidden sm:inline-block transition-colors">
+            <Link href="/features" className="text-sm font-medium text-slate-600 hover:text-[#1A2E6B] hidden sm:inline-block transition-colors">
               Features
-            </a>
+            </Link>
             <a href="#interactive-playground" className="text-sm font-medium text-slate-600 hover:text-[#1A2E6B] hidden sm:inline-block transition-colors">
               Playground
             </a>
