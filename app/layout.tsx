@@ -8,11 +8,6 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
 export const metadata: Metadata = {
   title: "St. Philipe Academic",
   description: "Coaching Centre Management System",
-  icons: {
-    icon: "/St-philipes-main-logo.png",
-    shortcut: "/St-philipes-main-logo.png",
-    apple: "/St-philipes-main-logo.png",
-  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
