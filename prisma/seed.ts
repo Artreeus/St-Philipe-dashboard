@@ -328,6 +328,7 @@ async function main() {
   console.log("✓ Student fees & payments")
 
   // ── 10. Exams ──────────────────────────────────────────────────────────────
+  // Use findFirst+create to avoid explicit IDs — explicit IDs break PostgreSQL sequences
   const cls10Id        = classMap["Class 10 (SSC)"]
   const cls9Id         = classMap["Class 9"]
   const cls8Id         = classMap["Class 8"]
@@ -335,25 +336,29 @@ async function main() {
   const cls10MorningId = batchMap["Class 10 (SSC):Morning"]
   const cls9MorningId  = batchMap["Class 9:Morning"]
 
-  const exam1 = await prisma.exam.upsert({
-    where: { id: 1 }, update: {},
-    create: { id: 1, title: "Monthly Test — February 2026", type: "MONTHLY", classId: cls10Id, examDate: new Date("2026-02-20"), totalMarks: 100, passMarks: 33, status: "ARCHIVED", createdById: adminUser.id },
+  async function findOrCreateExam(title: string, data: Parameters<typeof prisma.exam.create>[0]["data"]) {
+    return (await prisma.exam.findFirst({ where: { title } })) ?? (await prisma.exam.create({ data }))
+  }
+
+  const exam1 = await findOrCreateExam("Monthly Test — February 2026", {
+    title: "Monthly Test — February 2026", type: "MONTHLY", classId: cls10Id,
+    examDate: new Date("2026-02-20"), totalMarks: 100, passMarks: 33, status: "ARCHIVED", createdById: adminUser.id,
   })
-  const exam2 = await prisma.exam.upsert({
-    where: { id: 2 }, update: {},
-    create: { id: 2, title: "Monthly Test — April 2026", type: "MONTHLY", classId: cls10Id, batchId: cls10MorningId, examDate: new Date("2026-04-25"), totalMarks: 100, passMarks: 33, status: "PUBLISHED", createdById: teacherUser.id },
+  const exam2 = await findOrCreateExam("Monthly Test — April 2026", {
+    title: "Monthly Test — April 2026", type: "MONTHLY", classId: cls10Id, batchId: cls10MorningId,
+    examDate: new Date("2026-04-25"), totalMarks: 100, passMarks: 33, status: "PUBLISHED", createdById: teacherUser.id,
   })
-  await prisma.exam.upsert({
-    where: { id: 3 }, update: {},
-    create: { id: 3, title: "Weekly Test — June Week 1", type: "WEEKLY", classId: cls9Id, batchId: cls9MorningId, examDate: new Date("2026-06-15"), totalMarks: 50, passMarks: 20, status: "DRAFT", createdById: teacherUser.id },
+  await findOrCreateExam("Weekly Test — June Week 1", {
+    title: "Weekly Test — June Week 1", type: "WEEKLY", classId: cls9Id, batchId: cls9MorningId,
+    examDate: new Date("2026-06-15"), totalMarks: 50, passMarks: 20, status: "DRAFT", createdById: teacherUser.id,
   })
-  const exam4 = await prisma.exam.upsert({
-    where: { id: 4 }, update: {},
-    create: { id: 4, title: "Monthly Test — May 2026", type: "MONTHLY", classId: cls8Id, examDate: new Date("2026-05-28"), totalMarks: 100, passMarks: 33, status: "PUBLISHED", createdById: adminUser.id },
+  const exam4 = await findOrCreateExam("Monthly Test — May 2026", {
+    title: "Monthly Test — May 2026", type: "MONTHLY", classId: cls8Id,
+    examDate: new Date("2026-05-28"), totalMarks: 100, passMarks: 33, status: "PUBLISHED", createdById: adminUser.id,
   })
-  const exam5 = await prisma.exam.upsert({
-    where: { id: 5 }, update: {},
-    create: { id: 5, title: "Model Test — January 2026", type: "MODEL_TEST", classId: hsc1Id, examDate: new Date("2026-01-25"), totalMarks: 100, passMarks: 40, status: "ARCHIVED", createdById: teacherUser.id },
+  const exam5 = await findOrCreateExam("Model Test — January 2026", {
+    title: "Model Test — January 2026", type: "MODEL_TEST", classId: hsc1Id,
+    examDate: new Date("2026-01-25"), totalMarks: 100, passMarks: 40, status: "ARCHIVED", createdById: teacherUser.id,
   })
   console.log("✓ Exams")
 
@@ -512,6 +517,17 @@ async function main() {
     })
   }
   console.log("✓ System settings")
+
+  // ── 15. Reset PostgreSQL sequences ────────────────────────────────────────
+  // Inserting rows with explicit IDs (via upsert) does NOT advance the sequence.
+  // Without this, the next INSERT would collide on ID 1.
+  const tables = ["Exam","Class","Batch","Subject","FeeCategory","StudentFee","Payment","SmsTemplate","SmsLog","Mark","Role","Permission","AuditLog"]
+  for (const t of tables) {
+    await prisma.$executeRawUnsafe(
+      `SELECT setval(pg_get_serial_sequence('"${t}"', 'id'), COALESCE((SELECT MAX(id) FROM "${t}"), 0) + 1, false)`
+    )
+  }
+  console.log("✓ Sequences reset")
 
   console.log(`
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
