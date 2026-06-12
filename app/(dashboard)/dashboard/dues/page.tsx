@@ -6,14 +6,13 @@ interface SearchParams { classId?: string; batchId?: string; month?: string; yea
 
 export default async function DuesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams
+  const now = new Date()
   const classId = params.classId ? Number(params.classId) : undefined
   const batchId = params.batchId ? Number(params.batchId) : undefined
-  const month = params.month ? Number(params.month) : undefined
+  const month = params.month ? Number(params.month) : now.getMonth() + 1
   const year = params.year ? Number(params.year) : new Date().getFullYear()
 
-  const feeWhere: any = { status: { in: ["PENDING", "PARTIAL", "OVERDUE"] } }
-  if (month) feeWhere.month = month
-  if (year) feeWhere.year = year
+  const feeWhere: any = { status: { in: ["PENDING", "PARTIAL", "OVERDUE"] }, month, year }
 
   const studentWhere: any = { isActive: true }
   if (classId) studentWhere.classId = classId
@@ -54,6 +53,8 @@ export default async function DuesPage({ searchParams }: { searchParams: Promise
 
   const totalDue = dueStudents.reduce((s, d) => s + d.totalDue, 0)
 
+  const smsTemplate = await prisma.smsTemplate.findFirst({ where: { name: "due_reminder", isActive: true } })
+
   return (
     <div>
       <PageHeader
@@ -68,6 +69,7 @@ export default async function DuesPage({ searchParams }: { searchParams: Promise
         currentBatchId={batchId}
         currentMonth={month}
         currentYear={year}
+        smsTemplate={smsTemplate ? { name: smsTemplate.name, body: smsTemplate.body, variables: smsTemplate.variables } : null}
       />
     </div>
   )

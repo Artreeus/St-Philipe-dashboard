@@ -6,8 +6,10 @@ import { Badge } from "@/components/ui/Badge"
 import { Button } from "@/components/ui/Button"
 import { Modal } from "@/components/ui/Modal"
 import { Input, Select } from "@/components/ui/Input"
+import { Fragment } from "react"
 import { Plus, Receipt, ChevronDown, ChevronRight } from "lucide-react"
-import { monthYearLabel, MONTH_NAMES } from "@/lib/receipt"
+import { monthYearLabel } from "@/lib/receipt"
+import { MonthYearPicker } from "@/components/ui/MonthYearPicker"
 
 interface Payment { id: number; amount: number; method: string; receiptNumber: string; paidAt: string }
 interface Fee {
@@ -30,9 +32,6 @@ const STATUS_COLORS: Record<string, string> = {
 const METHOD_LABELS: Record<string, string> = {
   CASH: "Cash", BANK_TRANSFER: "Bank Transfer", MOBILE_BANKING: "Mobile Banking", CHEQUE: "Cheque",
 }
-const MONTHS = MONTH_NAMES.map((m, i) => ({ value: i + 1, label: m }))
-const YEARS = [2024, 2025, 2026, 2027].map(y => ({ value: y, label: String(y) }))
-
 export function LedgerClient({ studentId, fees: initial, categories }: { studentId: string; fees: Fee[]; categories: Category[] }) {
   const router = useRouter()
   const [fees, setFees] = useState(initial)
@@ -109,8 +108,8 @@ export function LedgerClient({ studentId, fees: initial, categories }: { student
                 const isOpen = expanded === fee.id
 
                 return (
-                  <>
-                    <tr key={fee.id} className="hover:bg-gray-50 transition-colors">
+                  <Fragment key={fee.id}>
+                    <tr className="hover:bg-gray-50 transition-colors">
                       <td className="px-2 py-3 text-center">
                         {fee.payments.length > 0 && (
                           <button onClick={() => setExpanded(isOpen ? null : fee.id)} className="text-gray-400 hover:text-[#1A2E6B]">
@@ -151,7 +150,7 @@ export function LedgerClient({ studentId, fees: initial, categories }: { student
                         </td>
                       </tr>
                     ))}
-                  </>
+                  </Fragment>
                 )
               })}
             </tbody>
@@ -167,9 +166,9 @@ export function LedgerClient({ studentId, fees: initial, categories }: { student
             placeholder="Select category" />
           <Input label="Amount (BDT)" type="number" value={feeAmount} onChange={e => setFeeAmount(e.target.value)} />
           {selectedCat?.isRecurring && (
-            <div className="grid grid-cols-2 gap-4">
-              <Select label="Month" value={feeMonth} onChange={e => setFeeMonth(Number(e.target.value))} options={MONTHS} />
-              <Select label="Year" value={feeYear} onChange={e => setFeeYear(Number(e.target.value))} options={YEARS} />
+            <div>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5 block">Month / Year</label>
+              <MonthYearPicker size="sm" month={feeMonth} year={feeYear} onChange={(m, y) => { setFeeMonth(m); setFeeYear(y) }} />
             </div>
           )}
           <div className="grid grid-cols-2 gap-4">

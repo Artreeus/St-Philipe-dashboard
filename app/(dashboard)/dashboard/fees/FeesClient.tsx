@@ -6,7 +6,7 @@ import { Modal } from "@/components/ui/Modal"
 import { Input, Select, Textarea } from "@/components/ui/Input"
 import { Badge } from "@/components/ui/Badge"
 import { Plus, Pencil, Trash2, RefreshCw } from "lucide-react"
-import { MONTH_NAMES } from "@/lib/receipt"
+import { MonthYearPicker } from "@/components/ui/MonthYearPicker"
 
 interface FeeCategory {
   id: number
@@ -19,9 +19,6 @@ interface FeeCategory {
 }
 interface Batch { id: number; name: string }
 interface Class { id: number; name: string; batches: Batch[] }
-
-const MONTHS = MONTH_NAMES.map((m, i) => ({ value: i + 1, label: m }))
-const YEARS = [2024, 2025, 2026, 2027].map(y => ({ value: y, label: String(y) }))
 
 export function FeesClient({ categories: initial, classes }: { categories: FeeCategory[]; classes: Class[] }) {
   const router = useRouter()
@@ -199,9 +196,9 @@ export function FeesClient({ categories: initial, classes }: { categories: FeeCa
               options={categories.filter(c => c.isActive).map(c => ({ value: c.id, label: `${c.name} — BDT ${c.amount.toLocaleString()}` }))}
               placeholder="Select category" />
 
-            <div className="grid grid-cols-2 gap-4">
-              <Select label="Month" value={assignMonth} onChange={e => setAssignMonth(Number(e.target.value))} options={MONTHS} />
-              <Select label="Year" value={assignYear} onChange={e => setAssignYear(Number(e.target.value))} options={YEARS} />
+            <div>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5 block">Month / Year</label>
+              <MonthYearPicker size="sm" month={assignMonth} year={assignYear} onChange={(m, y) => { setAssignMonth(m); setAssignYear(y) }} />
             </div>
 
             <div className="grid grid-cols-2 gap-4">

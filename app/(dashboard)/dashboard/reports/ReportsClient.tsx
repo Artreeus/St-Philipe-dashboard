@@ -2,6 +2,7 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/Button"
 import { Select } from "@/components/ui/Input"
+import { MonthYearPicker } from "@/components/ui/MonthYearPicker"
 import { Users, DollarSign, BookOpen, MessageSquare, Download } from "lucide-react"
 
 const TABS = [
@@ -17,8 +18,7 @@ interface ClassItem { id: number; name: string }
 interface BatchItem { id: number; name: string }
 interface ExamItem { id: number; title: string; status: string; createdAt: string | Date }
 
-const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"]
-const currentYear = 2026
+const currentYear = new Date().getFullYear()
 
 function downloadCsv(rows: string[][], filename: string) {
   const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")
@@ -43,8 +43,8 @@ export function ReportsClient({
   const [studentLoading, setStudentLoading] = useState(false)
 
   // ── Fees tab state ──
-  const [fMonth, setFMonth] = useState(String(new Date().getMonth() + 1))
-  const [fYear, setFYear] = useState(String(currentYear))
+  const [fMonth, setFMonth] = useState(new Date().getMonth() + 1)
+  const [fYear, setFYear] = useState(currentYear)
   const [fClassId, setFClassId] = useState("")
   const [feeRows, setFeeRows] = useState<any | null>(null)
   const [feeLoading, setFeeLoading] = useState(false)
@@ -76,7 +76,7 @@ export function ReportsClient({
 
   async function fetchFees() {
     setFeeLoading(true)
-    const p = new URLSearchParams({ month: fMonth, year: fYear })
+    const p = new URLSearchParams({ month: String(fMonth), year: String(fYear) })
     if (fClassId) p.set("classId", fClassId)
     const res = await fetch("/api/reports/fees?" + p)
     const data = await res.json()
@@ -228,11 +228,11 @@ export function ReportsClient({
         {/* Fee Collection tab */}
         {activeTab === "fees" && (
           <div className="space-y-5">
-            <div className="grid grid-cols-3 gap-3 max-w-lg">
-              <Select label="Month" value={fMonth} onChange={e => setFMonth(e.target.value)}
-                options={MONTHS.map((m, i) => ({ value: i + 1, label: m }))} />
-              <Select label="Year" value={fYear} onChange={e => setFYear(e.target.value)}
-                options={[2024, 2025, 2026, 2027].map(y => ({ value: y, label: String(y) }))} />
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <p className="text-xs font-medium text-gray-500 mb-1.5">Period</p>
+                <MonthYearPicker month={fMonth} year={fYear} onChange={(m, y) => { setFMonth(m); setFYear(y) }} />
+              </div>
               <Select label="Class" value={fClassId} onChange={e => setFClassId(e.target.value)}
                 options={[{ value: "", label: "All" }, ...classes.map(c => ({ value: c.id, label: c.name }))]} />
             </div>
