@@ -101,15 +101,16 @@ model Subject {
 // ─── Students & Guardians ────────────────────────────────────────────────────
 
 model Guardian {
-  id        String    @id @default(cuid())
-  name      String
-  phone     String    @unique
-  relation  String
-  altPhone  String?
-  address   String?
-  students  Student[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id         String    @id @default(cuid())
+  name       String
+  phone      String    @unique
+  relation   String
+  profession String?
+  altPhone   String?
+  address    String?
+  students   Student[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 }
 
 model Student {
@@ -171,7 +172,6 @@ model Exam {
   batch       Batch?     @relation(fields: [batchId], references: [id])
   examDate    DateTime
   totalMarks  Int        @default(100)
-  passMarks   Int        @default(33)
   status      ExamStatus @default(DRAFT)
   createdById String
   createdBy   User       @relation(fields: [createdById], references: [id])
@@ -190,7 +190,6 @@ model Mark {
   obtainedMarks Float?
   isAbsent      Boolean  @default(false)
   isRetake      Boolean  @default(false)
-  grade         Grade?
   rank          Int?
   remarks       String?
   createdAt     DateTime @default(now())
