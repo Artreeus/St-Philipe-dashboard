@@ -114,6 +114,12 @@ const NAV_ITEMS: NavItem[] = [
     icon: Settings,
     roles: ["SUPER_ADMIN"],
   },
+  {
+    label: "Organizations",
+    href: "/dashboard/organizations",
+    icon: Building2,
+    roles: ["SUPER_ADMIN"],
+  },
 ]
 
 interface SidebarProps {

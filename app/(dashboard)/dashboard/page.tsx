@@ -1,17 +1,22 @@
-import { auth } from "@/auth"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
+import { getOrgId } from "@/lib/org"
 import { StatCard } from "@/components/dashboard/StatCard"
 import { DashboardCharts } from "@/components/dashboard/DashboardCharts"
 import {
   Users, GraduationCap, MessageSquare, AlertCircle,
   TrendingUp, Receipt, BookOpen, Wallet,
 } from "lucide-react"
+import { auth } from "@/auth"
 import type { RoleName } from "@prisma/client"
 
 export default async function DashboardPage() {
   const session = await auth()
   const role = session?.user?.role as RoleName
   const name = session?.user?.name ?? "User"
+
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard/organizations")
 
   const now = new Date()
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
@@ -30,18 +35,20 @@ export default async function DashboardPage() {
     allClassesWithBatches,
     salaryExpensesAgg,
   ] = await Promise.all([
-    prisma.student.count(),
-    prisma.student.count({ where: { isActive: true } }),
-    prisma.student.count({ where: { admissionDate: { gte: startOfMonth } } }),
-    prisma.user.count({ where: { isActive: true } }),
-    prisma.studentFee.aggregate({ where: { status: { in: ["PENDING", "OVERDUE"] } }, _sum: { amount: true } }),
-    prisma.smsLog.count({ where: { createdAt: { gte: startOfMonth }, status: { in: ["SENT", "DELIVERED"] } } }),
-    prisma.payment.aggregate({ where: { paidAt: { gte: startOfMonth } }, _sum: { amount: true } }),
-    prisma.expense.aggregate({ where: { month: now.getMonth() + 1, year: now.getFullYear() }, _sum: { amount: true } }),
-    prisma.exam.count(),
+    prisma.student.count({ where: { orgId } }),
+    prisma.student.count({ where: { orgId, isActive: true } }),
+    prisma.student.count({ where: { orgId, admissionDate: { gte: startOfMonth } } }),
+    prisma.user.count({ where: { orgId, isActive: true } }),
+    prisma.studentFee.aggregate({ where: { orgId, status: { in: ["PENDING", "OVERDUE"] } }, _sum: { amount: true } }),
+    prisma.smsLog.count({ where: { orgId, createdAt: { gte: startOfMonth }, status: { in: ["SENT", "DELIVERED"] } } }),
+    prisma.payment.aggregate({ where: { paidAt: { gte: startOfMonth }, studentFee: { orgId } }, _sum: { amount: true } }),
+    prisma.expense.aggregate({ where: { orgId, month: now.getMonth() + 1, year: now.getFullYear() }, _sum: { amount: true } }),
+    prisma.exam.count({ where: { orgId } }),
     prisma.class.findMany({
+      where: { orgId },
       include: {
         batches: {
+          where: { orgId },
           select: { name: true, _count: { select: { students: true } } },
         },
       },
@@ -49,6 +56,7 @@ export default async function DashboardPage() {
     }),
     prisma.expense.aggregate({
       where: {
+        orgId,
         month: now.getMonth() + 1,
         year: now.getFullYear(),
         category: { contains: "Salary", mode: "insensitive" },
@@ -66,19 +74,17 @@ export default async function DashboardPage() {
     Array.from({ length: 6 }, (_, i) => {
       const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1)
       const end = new Date(now.getFullYear(), now.getMonth() - (5 - i) + 1, 1)
-      return prisma.student.count({ where: { admissionDate: { gte: d, lt: end } } }).then(count => ({
+      return prisma.student.count({ where: { orgId, admissionDate: { gte: d, lt: end } } }).then(count => ({
         month: SHORT_MONTHS[d.getMonth()],
         count,
       }))
     })
   )
 
-  // Collect all unique batch names across all classes
   const allBatchNames = Array.from(
     new Set(allClassesWithBatches.flatMap(c => c.batches.map(b => b.name)))
   )
 
-  // Build grouped data: { name: "Class 8", Morning: 5, Evening: 3 }
   const studentsByClassAndBatch = allClassesWithBatches
     .filter(c => c.batches.some(b => b._count.students > 0))
     .map(c => {
