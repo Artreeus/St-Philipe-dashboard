@@ -22,6 +22,7 @@ export default auth((req) => {
   const isLoggedIn = !!req.auth
   const isLoginPage = nextUrl.pathname === "/login"
   const isDashboard = nextUrl.pathname.startsWith("/dashboard")
+  const isOrgsPage = nextUrl.pathname.startsWith("/dashboard/organizations")
 
   if (isLoggedIn && isLoginPage) {
     return NextResponse.redirect(new URL("/dashboard", nextUrl))
@@ -33,9 +34,26 @@ export default auth((req) => {
 
   if (isLoggedIn && isDashboard) {
     const role = req.auth?.user?.role as RoleName
-    for (const [path, allowed] of Object.entries(ROLE_ROUTES)) {
-      if (nextUrl.pathname.startsWith(path) && !allowed.includes(role)) {
-        return NextResponse.redirect(new URL("/unauthorized", nextUrl))
+
+    // Only SUPER_ADMIN may access /dashboard/organizations
+    if (isOrgsPage && role !== "SUPER_ADMIN") {
+      return NextResponse.redirect(new URL("/unauthorized", nextUrl))
+    }
+
+    // SUPER_ADMIN must have an active org cookie for all other dashboard pages
+    if (!isOrgsPage && role === "SUPER_ADMIN") {
+      const activeOrgId = req.cookies.get("active-org-id")?.value
+      if (!activeOrgId) {
+        return NextResponse.redirect(new URL("/dashboard/organizations", nextUrl))
+      }
+    }
+
+    // Role-based route access control for non-SUPER_ADMIN
+    if (role !== "SUPER_ADMIN") {
+      for (const [path, allowed] of Object.entries(ROLE_ROUTES)) {
+        if (nextUrl.pathname.startsWith(path) && !allowed.includes(role)) {
+          return NextResponse.redirect(new URL("/unauthorized", nextUrl))
+        }
       }
     }
   }

@@ -68,23 +68,31 @@ async function main() {
   }
   console.log("✓ Permissions")
 
-  // ── 3. Users ───────────────────────────────────────────────────────────────
+  // ── 3. Default Organization ────────────────────────────────────────────────
+  const defaultOrg = await prisma.organization.upsert({
+    where: { slug: "st-philipe" },
+    update: {},
+    create: { name: "St. Philipe Academic", slug: "st-philipe", isActive: true },
+  })
+  console.log("✓ Organization")
+
+  // ── 4. Users ───────────────────────────────────────────────────────────────
   const pw = await bcrypt.hash("Admin@123", 12)
   const userData = [
-    { name: "Super Admin",   email: "admin@stphilipe.com",    role: "SUPER_ADMIN"  as RoleName },
-    { name: "Md. Karim",     email: "manager@stphilipe.com",  role: "ADMIN"        as RoleName },
-    { name: "Rina Akter",    email: "teacher@stphilipe.com",  role: "TEACHER"      as RoleName },
-    { name: "Farhan Ahmed",  email: "accounts@stphilipe.com", role: "ACCOUNTANT"   as RoleName },
-    { name: "Sadia Islam",   email: "front@stphilipe.com",    role: "RECEPTIONIST" as RoleName },
-    { name: "Jahir Hossain", email: "sms@stphilipe.com",      role: "SMS_MANAGER"  as RoleName },
-    { name: "Nusrat Jahan",  email: "viewer@stphilipe.com",   role: "READ_ONLY"    as RoleName },
+    { name: "Super Admin",   email: "admin@stphilipe.com",    role: "SUPER_ADMIN"  as RoleName, orgId: null },
+    { name: "Md. Karim",     email: "manager@stphilipe.com",  role: "ADMIN"        as RoleName, orgId: defaultOrg.id },
+    { name: "Rina Akter",    email: "teacher@stphilipe.com",  role: "TEACHER"      as RoleName, orgId: defaultOrg.id },
+    { name: "Farhan Ahmed",  email: "accounts@stphilipe.com", role: "ACCOUNTANT"   as RoleName, orgId: defaultOrg.id },
+    { name: "Sadia Islam",   email: "front@stphilipe.com",    role: "RECEPTIONIST" as RoleName, orgId: defaultOrg.id },
+    { name: "Jahir Hossain", email: "sms@stphilipe.com",      role: "SMS_MANAGER"  as RoleName, orgId: defaultOrg.id },
+    { name: "Nusrat Jahan",  email: "viewer@stphilipe.com",   role: "READ_ONLY"    as RoleName, orgId: defaultOrg.id },
   ]
   for (const u of userData) {
     const role = await prisma.role.findUniqueOrThrow({ where: { name: u.role } })
     await prisma.user.upsert({
       where: { email: u.email },
       update: {},
-      create: { name: u.name, email: u.email, password: pw, roleId: role.id, isActive: true },
+      create: { name: u.name, email: u.email, password: pw, roleId: role.id, isActive: true, orgId: u.orgId },
     })
   }
   console.log("✓ Users")
@@ -92,7 +100,7 @@ async function main() {
   const adminUser   = await prisma.user.findUniqueOrThrow({ where: { email: "admin@stphilipe.com" } })
   const teacherUser = await prisma.user.findUniqueOrThrow({ where: { email: "teacher@stphilipe.com" } })
 
-  // ── 4. Classes & Subjects ──────────────────────────────────────────────────
+  // ── 5. Classes & Subjects ──────────────────────────────────────────────────
   const classData = [
     { name: "Class 3", order: 1, subjects: ["Bengali", "English", "Mathematics", "General Science", "Social Studies", "Religion"] },
     { name: "Class 4", order: 2, subjects: ["Bengali", "English", "Mathematics", "General Science", "Social Studies", "Religion"] },
@@ -104,20 +112,22 @@ async function main() {
   const classMap: Record<string, number> = {}
   for (const c of classData) {
     const cls = await prisma.class.upsert({
-      where: { name: c.name }, update: { order: c.order },
-      create: { name: c.name, order: c.order },
+      where: { name_orgId: { name: c.name, orgId: defaultOrg.id } },
+      update: { order: c.order },
+      create: { name: c.name, order: c.order, orgId: defaultOrg.id },
     })
     classMap[c.name] = cls.id
     for (const subj of c.subjects) {
       await prisma.subject.upsert({
         where: { name_classId: { name: subj, classId: cls.id } },
-        update: {}, create: { name: subj, classId: cls.id },
+        update: {},
+        create: { name: subj, classId: cls.id, orgId: defaultOrg.id },
       })
     }
   }
   console.log("✓ Classes & subjects")
 
-  // ── 5. Batches ─────────────────────────────────────────────────────────────
+  // ── 6. Batches ─────────────────────────────────────────────────────────────
   const batchMap: Record<string, number> = {}
   for (const c of classData) {
     const classId = classMap[c.name]
@@ -128,14 +138,14 @@ async function main() {
       const batch = await prisma.batch.upsert({
         where: { name_classId: { name: vname, classId } },
         update: {},
-        create: { name: vname, classId, teacherId: teacherUser.id, room, days, timeStart: start, timeEnd: end, capacity: 30, isActive: true },
+        create: { name: vname, classId, orgId: defaultOrg.id, teacherId: teacherUser.id, room, days, timeStart: start, timeEnd: end, capacity: 30, isActive: true },
       })
       batchMap[`${c.name}:${vname}`] = batch.id
     }
   }
   console.log("✓ Batches (Bangla Version & English Version)")
 
-  // ── 6. Fee Categories ──────────────────────────────────────────────────────
+  // ── 7. Fee Categories ──────────────────────────────────────────────────────
   const feeCatData = [
     { name: "Monthly Tuition", amount: 2500, isRecurring: true,  desc: "Monthly coaching fee" },
     { name: "Admission Fee",   amount: 5000, isRecurring: false, desc: "One-time admission charge" },
@@ -144,46 +154,52 @@ async function main() {
   ]
   for (const fc of feeCatData) {
     await prisma.feeCategory.upsert({
-      where: { name: fc.name }, update: {},
-      create: { name: fc.name, amount: fc.amount, isRecurring: fc.isRecurring, description: fc.desc, isActive: true },
+      where: { name_orgId: { name: fc.name, orgId: defaultOrg.id } },
+      update: {},
+      create: { name: fc.name, amount: fc.amount, isRecurring: fc.isRecurring, description: fc.desc, isActive: true, orgId: defaultOrg.id },
     })
   }
   console.log("✓ Fee categories")
 
-  // ── 7. Exams ──────────────────────────────────────────────────────────────
-  const cls8Id            = classMap["Class 8"]
-  const cls6Id            = classMap["Class 6"]
-  const cls5Id            = classMap["Class 5"]
-  const cls8BanglaId      = batchMap["Class 8:Bangla Version"]
-  const cls6EnglishId     = batchMap["Class 6:English Version"]
+  // ── 8. Exams ──────────────────────────────────────────────────────────────
+  const cls8Id       = classMap["Class 8"]
+  const cls6Id       = classMap["Class 6"]
+  const cls5Id       = classMap["Class 5"]
+  const cls8BanglaId = batchMap["Class 8:Bangla Version"]
+  const cls6English  = batchMap["Class 6:English Version"]
 
   async function findOrCreateExam(title: string, data: Parameters<typeof prisma.exam.create>[0]["data"]) {
-    return (await prisma.exam.findFirst({ where: { title } })) ?? (await prisma.exam.create({ data }))
+    return (await prisma.exam.findFirst({ where: { title, orgId: defaultOrg.id } })) ?? (await prisma.exam.create({ data }))
   }
 
   await findOrCreateExam("Monthly Test — February 2026", {
     title: "Monthly Test — February 2026", type: "MONTHLY", classId: cls8Id,
-    examDate: new Date("2026-02-20"), totalMarks: 100, status: "ARCHIVED", createdById: adminUser.id,
+    examDate: new Date("2026-02-20"), totalMarks: 100, status: "ARCHIVED",
+    createdById: adminUser.id, orgId: defaultOrg.id,
   })
   await findOrCreateExam("Monthly Test — April 2026", {
     title: "Monthly Test — April 2026", type: "MONTHLY", classId: cls8Id, batchId: cls8BanglaId,
-    examDate: new Date("2026-04-25"), totalMarks: 100, status: "PUBLISHED", createdById: teacherUser.id,
+    examDate: new Date("2026-04-25"), totalMarks: 100, status: "PUBLISHED",
+    createdById: teacherUser.id, orgId: defaultOrg.id,
   })
   await findOrCreateExam("Weekly Test — June Week 1", {
-    title: "Weekly Test — June Week 1", type: "WEEKLY", classId: cls6Id, batchId: cls6EnglishId,
-    examDate: new Date("2026-06-15"), totalMarks: 50, status: "DRAFT", createdById: teacherUser.id,
+    title: "Weekly Test — June Week 1", type: "WEEKLY", classId: cls6Id, batchId: cls6English,
+    examDate: new Date("2026-06-15"), totalMarks: 50, status: "DRAFT",
+    createdById: teacherUser.id, orgId: defaultOrg.id,
   })
   await findOrCreateExam("Monthly Test — May 2026", {
     title: "Monthly Test — May 2026", type: "MONTHLY", classId: cls6Id,
-    examDate: new Date("2026-05-28"), totalMarks: 100, status: "PUBLISHED", createdById: adminUser.id,
+    examDate: new Date("2026-05-28"), totalMarks: 100, status: "PUBLISHED",
+    createdById: adminUser.id, orgId: defaultOrg.id,
   })
   await findOrCreateExam("Model Test — January 2026", {
     title: "Model Test — January 2026", type: "MODEL_TEST", classId: cls5Id,
-    examDate: new Date("2026-01-25"), totalMarks: 100, status: "ARCHIVED", createdById: teacherUser.id,
+    examDate: new Date("2026-01-25"), totalMarks: 100, status: "ARCHIVED",
+    createdById: teacherUser.id, orgId: defaultOrg.id,
   })
   console.log("✓ Exams")
 
-  // ── 8. SMS Templates ──────────────────────────────────────────────────────
+  // ── 9. SMS Templates ──────────────────────────────────────────────────────
   const templates = [
     {
       name: "exam_result",
@@ -208,13 +224,14 @@ async function main() {
   ]
   for (const t of templates) {
     await prisma.smsTemplate.upsert({
-      where: { name: t.name }, update: {},
-      create: { name: t.name, body: t.body, variables: t.variables, isActive: true },
+      where: { name_orgId: { name: t.name, orgId: defaultOrg.id } },
+      update: {},
+      create: { name: t.name, body: t.body, variables: t.variables, isActive: true, orgId: defaultOrg.id },
     })
   }
   console.log("✓ SMS templates")
 
-  // ── 9. System Settings ────────────────────────────────────────────────────
+  // ── 10. System Settings ────────────────────────────────────────────────────
   const settings = [
     { key: "institute_name",    value: "St. Philipe Academic" },
     { key: "institute_address", value: "House 12, Road 5, Mirpur-2, Dhaka-1216" },
@@ -230,13 +247,14 @@ async function main() {
   ]
   for (const s of settings) {
     await prisma.systemSetting.upsert({
-      where: { key: s.key }, update: { value: s.value },
-      create: { key: s.key, value: s.value },
+      where: { orgId_key: { orgId: defaultOrg.id, key: s.key } },
+      update: { value: s.value },
+      create: { orgId: defaultOrg.id, key: s.key, value: s.value },
     })
   }
   console.log("✓ System settings")
 
-  // ── 10. Reset PostgreSQL sequences ────────────────────────────────────────
+  // ── 11. Reset PostgreSQL sequences ────────────────────────────────────────
   const tables = ["Exam", "Class", "Batch", "Subject", "FeeCategory", "SmsTemplate", "SmsLog", "Mark", "Role", "Permission", "AuditLog"]
   for (const t of tables) {
     await prisma.$executeRawUnsafe(
@@ -249,9 +267,11 @@ async function main() {
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Seeding complete!
 
+  Default org slug: st-philipe
+
   Login credentials (all passwords: Admin@123)
   ─────────────────────────────────────────────
-  SUPER_ADMIN  →  admin@stphilipe.com
+  SUPER_ADMIN  →  admin@stphilipe.com   (no org — manages orgs)
   ADMIN        →  manager@stphilipe.com
   TEACHER      →  teacher@stphilipe.com
   ACCOUNTANT   →  accounts@stphilipe.com
