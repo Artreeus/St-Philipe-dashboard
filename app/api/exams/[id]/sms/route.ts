@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { sendAndLog, renderTemplate } from "@/lib/mimsms"
-import { gradeLabel } from "@/lib/grading"
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -44,8 +43,6 @@ export async function POST(req: NextRequest, { params }: Params) {
 
     const obtained = mark.isAbsent ? 0 : (mark.obtainedMarks ?? 0)
     const percentage = ((obtained / exam.totalMarks) * 100).toFixed(1)
-    const passed = obtained >= exam.passMarks
-    const grade = mark.grade ? gradeLabel(mark.grade) : "N/A"
 
     const message = renderTemplate(templateBody, {
       guardian_name: guardian.name,
@@ -54,8 +51,6 @@ export async function POST(req: NextRequest, { params }: Params) {
       total: String(exam.totalMarks),
       percentage,
       exam_title: exam.title,
-      grade,
-      result: mark.isAbsent ? "Absent" : passed ? "Passed" : "Failed",
     })
 
     await sendAndLog({

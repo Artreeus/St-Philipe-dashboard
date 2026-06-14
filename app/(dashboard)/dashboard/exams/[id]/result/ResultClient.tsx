@@ -5,9 +5,7 @@ import Image from "next/image"
 import { Button } from "@/components/ui/Button"
 import { Badge } from "@/components/ui/Badge"
 import { Modal } from "@/components/ui/Modal"
-import { gradeLabel, gradeColor } from "@/lib/grading"
 import { Send, Download, MessageSquare } from "lucide-react"
-import type { Grade } from "@prisma/client"
 
 interface MarkRow {
   id: number
@@ -15,7 +13,6 @@ interface MarkRow {
   obtainedMarks: number | null
   isAbsent: boolean
   isRetake: boolean
-  grade: Grade | null
   rank: number | null
   remarks: string | null
   student: { id: string; studentId: string; name: string; photoUrl: string | null; roll: string | null }
@@ -26,7 +23,6 @@ interface SmsTemplate { name: string; body: string; variables: string[] }
 interface Props {
   examId: number
   totalMarks: number
-  passMarks: number
   status: string
   marks: MarkRow[]
   examTitle: string
@@ -41,19 +37,17 @@ function renderPreview(body: string, examTitle: string, totalMarks: number) {
     .replace(/\{total\}/g, String(totalMarks))
     .replace(/\{percentage\}/g, "85.0")
     .replace(/\{exam_title\}/g, examTitle)
-    .replace(/\{grade\}/g, "A+")
-    .replace(/\{result\}/g, "Passed")
+    .replace(/\{result\}/g, "—")
 }
 
-export function ResultClient({ examId, totalMarks, passMarks, status, marks, examTitle, smsTemplate }: Props) {
+export function ResultClient({ examId, totalMarks, status, marks, examTitle, smsTemplate }: Props) {
   const router = useRouter()
   const [sending, setSending] = useState(false)
   const [sentCount, setSentCount] = useState<number | null>(null)
   const [showSmsModal, setShowSmsModal] = useState(false)
 
-  const passed = marks.filter(m => !m.isAbsent && (m.obtainedMarks ?? 0) >= passMarks).length
+  const scored = marks.filter(m => !m.isAbsent && m.obtainedMarks !== null).length
   const absent = marks.filter(m => m.isAbsent).length
-  const failed = marks.length - passed - absent
 
   async function sendSms() {
     setSending(true)
@@ -70,13 +64,11 @@ export function ResultClient({ examId, totalMarks, passMarks, status, marks, exa
   }
 
   function exportCsv() {
-    const header = "Rank,Name,Student ID,Roll,Marks,Percentage,Grade,Result,Remarks"
+    const header = "Rank,Name,Student ID,Roll,Marks,Percentage,Remarks"
     const rows = marks.map(m => {
       const obtained = m.isAbsent ? "Absent" : (m.obtainedMarks ?? "")
       const pct = m.isAbsent || m.obtainedMarks === null ? "" : ((m.obtainedMarks / totalMarks) * 100).toFixed(1) + "%"
-      const grade = m.grade ? gradeLabel(m.grade) : ""
-      const result = m.isAbsent ? "Absent" : (m.obtainedMarks ?? 0) >= passMarks ? "Passed" : "Failed"
-      return [m.rank ?? "", m.student.name, m.student.studentId, m.student.roll ?? "", obtained, pct, grade, result, m.remarks ?? ""].join(",")
+      return [m.rank ?? "", m.student.name, m.student.studentId, m.student.roll ?? "", obtained, pct, m.remarks ?? ""].join(",")
     })
     const csv = [header, ...rows].join("\n")
     const blob = new Blob([csv], { type: "text/csv" })
@@ -88,11 +80,10 @@ export function ResultClient({ examId, totalMarks, passMarks, status, marks, exa
   return (
     <div className="space-y-4">
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         {[
           { label: "Total", value: marks.length, color: "text-[#1A2E6B]" },
-          { label: "Passed", value: passed, color: "text-green-600" },
-          { label: "Failed", value: failed, color: "text-red-500" },
+          { label: "Scored", value: scored, color: "text-green-600" },
           { label: "Absent", value: absent, color: "text-gray-400" },
         ].map(s => (
           <div key={s.label} className="bg-white rounded-xl border border-gray-200 p-4 text-center">
@@ -130,7 +121,6 @@ export function ResultClient({ examId, totalMarks, passMarks, status, marks, exa
                 <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Template</span>
                 <span className="ml-1 px-2 py-0.5 rounded bg-[#1A2E6B]/10 text-[#1A2E6B] text-xs font-mono">{smsTemplate.name}</span>
               </div>
-
               <div>
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Template body</p>
                 <div className="bg-gray-50 rounded-lg p-3 text-sm font-mono whitespace-pre-wrap text-gray-700 border border-gray-200">
@@ -141,7 +131,6 @@ export function ResultClient({ examId, totalMarks, passMarks, status, marks, exa
                   )}
                 </div>
               </div>
-
               <div>
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Sample message</p>
                 <div className="bg-green-50 rounded-lg p-3 text-sm text-gray-800 border border-green-200 whitespace-pre-wrap">
@@ -155,11 +144,9 @@ export function ResultClient({ examId, totalMarks, passMarks, status, marks, exa
               <span>No active <span className="font-mono">exam_result</span> SMS template found. Create one in Settings → SMS Templates.</span>
             </div>
           )}
-
           <p className="text-sm text-gray-600">
             This will send to <span className="font-semibold text-[#1A2E6B]">{marks.length} guardian{marks.length !== 1 ? "s" : ""}</span>.
           </p>
-
           <div className="flex gap-2 pt-1">
             <Button onClick={sendSms} loading={sending} disabled={!smsTemplate}>
               <Send className="w-3.5 h-3.5" /> Confirm &amp; Send
@@ -179,8 +166,7 @@ export function ResultClient({ examId, totalMarks, passMarks, status, marks, exa
                 <th className="text-left px-4 py-3">Student</th>
                 <th className="text-center px-4 py-3">Marks</th>
                 <th className="text-center px-4 py-3">%</th>
-                <th className="text-center px-4 py-3">Grade</th>
-                <th className="text-center px-4 py-3">Result</th>
+                <th className="text-center px-4 py-3">Status</th>
                 <th className="text-left px-4 py-3">Remarks</th>
               </tr>
             </thead>
@@ -188,7 +174,6 @@ export function ResultClient({ examId, totalMarks, passMarks, status, marks, exa
               {marks.map(m => {
                 const obtained = m.isAbsent ? null : m.obtainedMarks
                 const pct = obtained !== null ? ((obtained / totalMarks) * 100).toFixed(1) : null
-                const passed = obtained !== null && obtained >= passMarks
 
                 return (
                   <tr key={m.id} className={`hover:bg-gray-50 transition-colors ${m.isAbsent ? "opacity-60" : ""}`}>
@@ -220,21 +205,11 @@ export function ResultClient({ examId, totalMarks, passMarks, status, marks, exa
                     </td>
                     <td className="px-4 py-2.5 text-center text-gray-600">{pct ? `${pct}%` : "—"}</td>
                     <td className="px-4 py-2.5 text-center">
-                      {m.grade ? (
-                        <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${gradeColor(m.grade)}`}>
-                          {gradeLabel(m.grade)}
-                        </span>
-                      ) : <span className="text-gray-300">—</span>}
-                      {m.isRetake && <span className="ml-1 text-xs text-[#C8922A]">(R)</span>}
-                    </td>
-                    <td className="px-4 py-2.5 text-center">
-                      {m.isAbsent ? (
-                        <Badge variant="inactive">Absent</Badge>
-                      ) : passed ? (
-                        <Badge variant="active">Passed</Badge>
-                      ) : (
-                        <Badge variant="destructive">Failed</Badge>
-                      )}
+                      {m.isAbsent
+                        ? <Badge variant="inactive">Absent</Badge>
+                        : m.isRetake
+                        ? <Badge variant="secondary">Retake</Badge>
+                        : <Badge variant="active">Scored</Badge>}
                     </td>
                     <td className="px-4 py-2.5 text-gray-500 text-xs">{m.remarks || "—"}</td>
                   </tr>

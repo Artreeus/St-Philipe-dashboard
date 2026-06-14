@@ -3,7 +3,6 @@ import { useState, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { Button } from "@/components/ui/Button"
-import { gradeLabel, gradeColor, calculateGrade, isPassed } from "@/lib/grading"
 import { Save, CheckCircle } from "lucide-react"
 
 interface MarkRow {
@@ -19,11 +18,10 @@ interface MarkRow {
 interface Props {
   examId: number
   totalMarks: number
-  passMarks: number
   marks: MarkRow[]
 }
 
-export function MarksEntry({ examId, totalMarks, passMarks, marks: initialMarks }: Props) {
+export function MarksEntry({ examId, totalMarks, marks: initialMarks }: Props) {
   const router = useRouter()
   const [rows, setRows] = useState(initialMarks)
   const [saving, setSaving] = useState(false)
@@ -58,7 +56,7 @@ export function MarksEntry({ examId, totalMarks, passMarks, marks: initialMarks 
   }
 
   async function publish() {
-    if (!confirm("Save and publish this exam? Grades and ranks will be locked.")) return
+    if (!confirm("Save and publish this exam? Ranks will be locked.")) return
     await saveAll(true)
     setPublishing(true)
     await fetch(`/api/exams/${examId}/publish`, { method: "POST" })
@@ -102,90 +100,71 @@ export function MarksEntry({ examId, totalMarks, passMarks, marks: initialMarks 
                 <th className="text-center px-4 py-3 w-32">Marks <span className="text-gray-300 font-normal">/ {totalMarks}</span></th>
                 <th className="text-center px-4 py-3 w-20">Absent</th>
                 <th className="text-center px-4 py-3 w-20">Retake</th>
-                <th className="text-center px-4 py-3 w-24">Grade</th>
                 <th className="text-left px-4 py-3">Remarks</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {rows.map((row, i) => {
-                const grade = !row.isAbsent && row.obtainedMarks !== null
-                  ? calculateGrade(row.obtainedMarks, totalMarks)
-                  : null
-                const passed = !row.isAbsent && row.obtainedMarks !== null
-                  ? isPassed(row.obtainedMarks, passMarks)
-                  : null
-
-                return (
-                  <tr key={row.studentId} className={`hover:bg-gray-50 transition-colors ${row.isAbsent ? "opacity-50" : ""}`}>
-                    <td className="px-4 py-2">
-                      <div className="flex items-center gap-2">
-                        {row.student.photoUrl ? (
-                          <Image src={row.student.photoUrl} alt={row.student.name} width={28} height={28} className="w-7 h-7 rounded-full object-cover flex-shrink-0" />
-                        ) : (
-                          <div className="w-7 h-7 rounded-full bg-[#1A2E6B]/10 flex items-center justify-center flex-shrink-0">
-                            <span className="text-[#1A2E6B] text-xs font-bold">{row.student.name.charAt(0)}</span>
-                          </div>
-                        )}
-                        <div>
-                          <p className="font-medium text-gray-900 leading-tight">{row.student.name}</p>
-                          <p className="text-xs text-gray-400">{row.student.studentId}</p>
+              {rows.map((row) => (
+                <tr key={row.studentId} className={`hover:bg-gray-50 transition-colors ${row.isAbsent ? "opacity-50" : ""}`}>
+                  <td className="px-4 py-2">
+                    <div className="flex items-center gap-2">
+                      {row.student.photoUrl ? (
+                        <Image src={row.student.photoUrl} alt={row.student.name} width={28} height={28} className="w-7 h-7 rounded-full object-cover flex-shrink-0" />
+                      ) : (
+                        <div className="w-7 h-7 rounded-full bg-[#1A2E6B]/10 flex items-center justify-center flex-shrink-0">
+                          <span className="text-[#1A2E6B] text-xs font-bold">{row.student.name.charAt(0)}</span>
                         </div>
+                      )}
+                      <div>
+                        <p className="font-medium text-gray-900 leading-tight">{row.student.name}</p>
+                        <p className="text-xs text-gray-400">{row.student.studentId}</p>
                       </div>
-                    </td>
-                    <td className="px-4 py-2 text-gray-500">{row.student.roll || "—"}</td>
-                    <td className="px-4 py-2">
-                      <input
-                        type="number"
-                        min={0}
-                        max={totalMarks}
-                        step={0.5}
-                        disabled={row.isAbsent}
-                        value={row.obtainedMarks ?? ""}
-                        onChange={e => {
-                          updateRow(row.studentId, { obtainedMarks: e.target.value === "" ? null : Number(e.target.value) })
-                          scheduleAutoSave()
-                        }}
-                        onKeyDown={e => {
-                          if (e.key === "Enter" || e.key === "Tab") {
-                            const next = document.querySelectorAll<HTMLInputElement>(".marks-input")
-                            const idx = Array.from(next).findIndex(el => el === e.currentTarget)
-                            if (idx >= 0 && idx + 1 < next.length) { e.preventDefault(); next[idx + 1].focus() }
-                          }
-                        }}
-                        className="marks-input w-full px-2 py-1 text-center text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3DB8E8] disabled:bg-gray-100 disabled:cursor-not-allowed"
-                      />
-                    </td>
-                    <td className="px-4 py-2 text-center">
-                      <input type="checkbox" checked={row.isAbsent}
-                        onChange={e => { updateRow(row.studentId, { isAbsent: e.target.checked, obtainedMarks: e.target.checked ? null : row.obtainedMarks }); scheduleAutoSave() }}
-                        className="w-4 h-4 rounded text-[#1A2E6B] cursor-pointer" />
-                    </td>
-                    <td className="px-4 py-2 text-center">
-                      <input type="checkbox" checked={row.isRetake}
-                        onChange={e => { updateRow(row.studentId, { isRetake: e.target.checked }); scheduleAutoSave() }}
-                        className="w-4 h-4 rounded text-[#C8922A] cursor-pointer" />
-                    </td>
-                    <td className="px-4 py-2 text-center">
-                      {grade ? (
-                        <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${gradeColor(grade)}`}>
-                          {gradeLabel(grade)}
-                        </span>
-                      ) : row.isAbsent ? (
-                        <span className="text-xs text-gray-400">Absent</span>
-                      ) : <span className="text-gray-300">—</span>}
-                    </td>
-                    <td className="px-4 py-2">
-                      <input
-                        type="text"
-                        value={row.remarks ?? ""}
-                        onChange={e => { updateRow(row.studentId, { remarks: e.target.value || null }); scheduleAutoSave() }}
-                        placeholder="Optional…"
-                        className="w-full px-2 py-1 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3DB8E8] text-gray-600"
-                      />
-                    </td>
-                  </tr>
-                )
-              })}
+                    </div>
+                  </td>
+                  <td className="px-4 py-2 text-gray-500">{row.student.roll || "—"}</td>
+                  <td className="px-4 py-2">
+                    <input
+                      type="number"
+                      min={0}
+                      max={totalMarks}
+                      step={0.5}
+                      disabled={row.isAbsent}
+                      value={row.obtainedMarks ?? ""}
+                      onChange={e => {
+                        updateRow(row.studentId, { obtainedMarks: e.target.value === "" ? null : Number(e.target.value) })
+                        scheduleAutoSave()
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === "Enter" || e.key === "Tab") {
+                          const next = document.querySelectorAll<HTMLInputElement>(".marks-input")
+                          const idx = Array.from(next).findIndex(el => el === e.currentTarget)
+                          if (idx >= 0 && idx + 1 < next.length) { e.preventDefault(); next[idx + 1].focus() }
+                        }
+                      }}
+                      className="marks-input w-full px-2 py-1 text-center text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3DB8E8] disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    />
+                  </td>
+                  <td className="px-4 py-2 text-center">
+                    <input type="checkbox" checked={row.isAbsent}
+                      onChange={e => { updateRow(row.studentId, { isAbsent: e.target.checked, obtainedMarks: e.target.checked ? null : row.obtainedMarks }); scheduleAutoSave() }}
+                      className="w-4 h-4 rounded text-[#1A2E6B] cursor-pointer" />
+                  </td>
+                  <td className="px-4 py-2 text-center">
+                    <input type="checkbox" checked={row.isRetake}
+                      onChange={e => { updateRow(row.studentId, { isRetake: e.target.checked }); scheduleAutoSave() }}
+                      className="w-4 h-4 rounded text-[#C8922A] cursor-pointer" />
+                  </td>
+                  <td className="px-4 py-2">
+                    <input
+                      type="text"
+                      value={row.remarks ?? ""}
+                      onChange={e => { updateRow(row.studentId, { remarks: e.target.value || null }); scheduleAutoSave() }}
+                      placeholder="Optional…"
+                      className="w-full px-2 py-1 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3DB8E8] text-gray-600"
+                    />
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

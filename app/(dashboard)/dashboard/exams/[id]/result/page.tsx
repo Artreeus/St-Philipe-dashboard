@@ -50,7 +50,6 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
       <ResultClient
         examId={examId}
         totalMarks={exam.totalMarks}
-        passMarks={exam.passMarks}
         status={exam.status}
         marks={marks as any}
         examTitle={exam.title}

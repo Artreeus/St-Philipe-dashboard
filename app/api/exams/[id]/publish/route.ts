@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { calculateGrade } from "@/lib/grading"
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -17,21 +16,15 @@ export async function POST(_req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Only DRAFT exams can be published" }, { status: 400 })
   }
 
-  // Recalculate grades for all non-absent marks, then assign ranks
+  // Assign ranks by score (highest first), absent students get no rank
   const scoredMarks = exam.marks
     .filter(m => !m.isAbsent && m.obtainedMarks !== null)
     .sort((a, b) => (b.obtainedMarks ?? 0) - (a.obtainedMarks ?? 0))
 
-  const updates = exam.marks.map((m, _i) => {
-    const obtained = m.isAbsent ? null : m.obtainedMarks
-    const grade = obtained !== null ? calculateGrade(obtained, exam.totalMarks) : null
+  const updates = exam.marks.map(m => {
     const rankPos = scoredMarks.findIndex(s => s.id === m.id)
     const rank = rankPos >= 0 ? rankPos + 1 : null
-
-    return prisma.mark.update({
-      where: { id: m.id },
-      data: { grade, rank },
-    })
+    return prisma.mark.update({ where: { id: m.id }, data: { rank } })
   })
 
   await prisma.$transaction([

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { calculateGrade } from "@/lib/grading"
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -43,8 +42,6 @@ export async function PUT(req: NextRequest, { params }: Params) {
   const ops = body.map(entry => {
     const absent = entry.isAbsent ?? false
     const obtained = absent ? null : (entry.obtainedMarks ?? null)
-    const grade =
-      obtained !== null ? calculateGrade(obtained, exam.totalMarks) : null
 
     return prisma.mark.upsert({
       where: { examId_studentId: { examId: Number(id), studentId: entry.studentId } },
@@ -52,7 +49,6 @@ export async function PUT(req: NextRequest, { params }: Params) {
         obtainedMarks: obtained,
         isAbsent: absent,
         isRetake: entry.isRetake ?? false,
-        grade,
         remarks: entry.remarks ?? null,
       },
       create: {
@@ -61,7 +57,6 @@ export async function PUT(req: NextRequest, { params }: Params) {
         obtainedMarks: obtained,
         isAbsent: absent,
         isRetake: entry.isRetake ?? false,
-        grade,
         remarks: entry.remarks ?? null,
       },
     })
