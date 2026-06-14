@@ -48,6 +48,7 @@ export default async function EditStudentPage({ params }: { params: Promise<{ id
                 name: student.guardian.name,
                 phone: student.guardian.phone,
                 relation: student.guardian.relation,
+                profession: student.guardian.profession,
                 altPhone: student.guardian.altPhone,
                 address: student.guardian.address,
               }

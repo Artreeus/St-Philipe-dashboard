@@ -2,21 +2,34 @@ import { prisma } from "@/lib/prisma"
 import Link from "next/link"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { EmptyState } from "@/components/ui/EmptyState"
-import { Users, Phone, ExternalLink, Search } from "lucide-react"
+import { Users, Phone, ExternalLink, Search, ArrowUpDown } from "lucide-react"
 
-interface SearchParams { search?: string; page?: string }
+interface SearchParams { search?: string; page?: string; sort?: string }
+
+const SORT_OPTIONS = [
+  { value: "createdAt", label: "Date added" },
+  { value: "name", label: "Name" },
+  { value: "profession", label: "Profession" },
+]
 
 export default async function GuardiansPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams
   const search = params.search ?? ""
   const page = Math.max(1, Number(params.page ?? "1"))
+  const sort = SORT_OPTIONS.some(o => o.value === params.sort) ? params.sort! : "createdAt"
   const limit = 25
+
+  const orderBy =
+    sort === "name"       ? { name: "asc" as const } :
+    sort === "profession" ? { profession: "asc" as const } :
+                            { createdAt: "desc" as const }
 
   const where = search
     ? {
         OR: [
           { name: { contains: search, mode: "insensitive" as const } },
           { phone: { contains: search } },
+          { profession: { contains: search, mode: "insensitive" as const } },
         ],
       }
     : {}
@@ -29,7 +42,7 @@ export default async function GuardiansPage({ searchParams }: { searchParams: Pr
           select: { id: true, name: true, studentId: true, isActive: true, class: { select: { name: true } } },
         },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy,
       skip: (page - 1) * limit,
       take: limit,
     }),
@@ -44,22 +57,34 @@ export default async function GuardiansPage({ searchParams }: { searchParams: Pr
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Guardians" }]}
       />
 
-      {/* Search */}
+      {/* Search & Sort */}
       <form method="GET" className="mb-5">
         <div className="bg-white rounded-xl border border-gray-200 p-4">
           <div className="flex items-center gap-2 mb-3">
             <Search className="w-3.5 h-3.5 text-gray-400" />
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Search</span>
+            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Search & Sort</span>
           </div>
-          <div className="flex gap-2 max-w-sm">
-            <div className="relative flex-1">
+          <div className="flex gap-2 flex-wrap">
+            <div className="relative flex-1 min-w-48">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
               <input
                 name="search"
                 defaultValue={search}
-                placeholder="Search by name or phone…"
+                placeholder="Search by name, phone or profession…"
                 className="w-full pl-9 pr-3 py-2.5 text-sm border border-gray-300 rounded-lg bg-white font-medium focus:outline-none focus:ring-2 focus:ring-[#3DB8E8]/40 focus:border-[#3DB8E8] hover:border-gray-400 transition-all"
               />
+            </div>
+            <div className="relative">
+              <ArrowUpDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+              <select
+                name="sort"
+                defaultValue={sort}
+                className="pl-9 pr-8 py-2.5 text-sm border border-gray-300 rounded-lg bg-white font-medium focus:outline-none focus:ring-2 focus:ring-[#3DB8E8]/40 focus:border-[#3DB8E8] hover:border-gray-400 transition-all appearance-none cursor-pointer"
+              >
+                {SORT_OPTIONS.map(o => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
             </div>
             <button type="submit" className="px-4 py-2.5 text-sm font-semibold bg-[#1A2E6B] text-white rounded-lg hover:bg-[#1A2E6B]/90 transition-colors">
               Search
@@ -80,6 +105,7 @@ export default async function GuardiansPage({ searchParams }: { searchParams: Pr
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
                 <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Guardian</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Profession</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Contact</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Students</th>
               </tr>
@@ -93,6 +119,11 @@ export default async function GuardiansPage({ searchParams }: { searchParams: Pr
                     </div>
                     <span className="font-medium text-gray-900">{g.name}</span>
                     <span className="ml-2 text-xs text-gray-400">{g.relation}</span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {g.profession
+                      ? <span className="text-gray-700">{g.profession}</span>
+                      : <span className="text-gray-300 text-xs">—</span>}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1 text-gray-600">
@@ -128,10 +159,10 @@ export default async function GuardiansPage({ searchParams }: { searchParams: Pr
               <span>Showing {(page - 1) * limit + 1}–{Math.min(page * limit, total)} of {total}</span>
               <div className="flex gap-1">
                 {page > 1 && (
-                  <Link href={`?search=${search}&page=${page - 1}`} className="px-3 py-1 rounded hover:bg-gray-100">Previous</Link>
+                  <Link href={`?search=${search}&sort=${sort}&page=${page - 1}`} className="px-3 py-1 rounded hover:bg-gray-100">Previous</Link>
                 )}
                 {page < Math.ceil(total / limit) && (
-                  <Link href={`?search=${search}&page=${page + 1}`} className="px-3 py-1 rounded hover:bg-gray-100">Next</Link>
+                  <Link href={`?search=${search}&sort=${sort}&page=${page + 1}`} className="px-3 py-1 rounded hover:bg-gray-100">Next</Link>
                 )}
               </div>
             </div>

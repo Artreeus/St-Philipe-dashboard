@@ -7,6 +7,7 @@ const schema = z.object({
   name: z.string().min(1),
   phone: z.string().min(1),
   relation: z.string().min(1),
+  profession: z.string().optional().nullable(),
   altPhone: z.string().optional().nullable(),
   address: z.string().optional().nullable(),
 })

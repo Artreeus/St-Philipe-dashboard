@@ -8,7 +8,7 @@ import { Search, UserPlus, X } from "lucide-react"
 
 interface Class { id: number; name: string }
 interface Batch { id: number; name: string; classId: number }
-interface Guardian { id: string; name: string; phone: string; relation: string; altPhone: string | null; address: string | null }
+interface Guardian { id: string; name: string; phone: string; relation: string; profession: string | null; altPhone: string | null; address: string | null }
 
 interface StudentFormData {
   id?: string
@@ -64,7 +64,7 @@ export function StudentForm({ classes, initialData, mode }: Props) {
   const [guardianResults, setGuardianResults] = useState<Guardian[]>([])
   const [searching, setSearching] = useState(false)
   const [newGuardian, setNewGuardian] = useState({
-    name: "", phone: "", relation: "Father", altPhone: "", address: "",
+    name: "", phone: "", relation: "Father", profession: "", altPhone: "", address: "",
   })
 
   async function searchGuardian() {
@@ -100,6 +100,7 @@ export function StudentForm({ classes, initialData, mode }: Props) {
         name: newGuardian.name.trim(),
         phone: newGuardian.phone.trim(),
         relation: newGuardian.relation,
+        profession: newGuardian.profession || null,
         altPhone: newGuardian.altPhone || null,
         address: newGuardian.address || null,
       }
@@ -224,6 +225,7 @@ export function StudentForm({ classes, initialData, mode }: Props) {
               onChange={e => setNewGuardian(g => ({...g, relation: e.target.value}))}
               options={["Father","Mother","Guardian","Uncle","Aunt","Sibling"].map(r => ({ value: r, label: r }))}
             />
+            <Input label="Profession" value={newGuardian.profession} onChange={e => setNewGuardian(g => ({...g, profession: e.target.value}))} placeholder="e.g. Teacher, Businessman" />
             <Input label="Alt. Phone" value={newGuardian.altPhone} onChange={e => setNewGuardian(g => ({...g, altPhone: e.target.value}))} />
             <div className="sm:col-span-2">
               <Input label="Address" value={newGuardian.address} onChange={e => setNewGuardian(g => ({...g, address: e.target.value}))} />
