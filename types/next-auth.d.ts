@@ -7,12 +7,14 @@ declare module "next-auth" {
       id: string
       role: RoleName
       orgId: string | null
+      isMultiOrg: boolean
     } & DefaultSession["user"]
   }
 
   interface User {
     role: RoleName
     orgId: string | null
+    isMultiOrg: boolean
   }
 }
 
@@ -21,5 +23,6 @@ declare module "next-auth/jwt" {
     id: string
     role: RoleName
     orgId: string | null
+    isMultiOrg: boolean
   }
 }

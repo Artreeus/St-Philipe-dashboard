@@ -37,12 +37,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           data: { lastLoginAt: new Date() },
         })
 
+        const extraOrgCount = await prisma.userOrganization.count({ where: { userId: user.id } })
+        const isMultiOrg = extraOrgCount > 0
+
         return {
           id: user.id,
           name: user.name,
           email: user.email,
           role: user.role.name,
-          orgId: user.orgId ?? null,
+          orgId: isMultiOrg ? null : (user.orgId ?? null),
+          isMultiOrg,
         }
       },
     }),
@@ -53,6 +57,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.id = user.id as string
         token.role = (user as any).role
         token.orgId = (user as any).orgId ?? null
+        token.isMultiOrg = (user as any).isMultiOrg ?? false
       }
       return token
     },
@@ -61,6 +66,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.id = token.id as string
         session.user.role = token.role as any
         session.user.orgId = token.orgId as string | null
+        session.user.isMultiOrg = token.isMultiOrg as boolean
       }
       return session
     },

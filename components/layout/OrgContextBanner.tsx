@@ -4,15 +4,16 @@ import { Building2, LogOut } from "lucide-react"
 
 interface Props {
   orgName: string
+  exitRedirect: string
 }
 
-export function OrgContextBanner({ orgName }: Props) {
+export function OrgContextBanner({ orgName, exitRedirect }: Props) {
   const [exiting, setExiting] = useState(false)
 
   async function handleExit() {
     setExiting(true)
     await fetch("/api/organizations/exit", { method: "POST" })
-    window.location.href = "/dashboard/organizations"
+    window.location.href = exitRedirect
   }
 
   return (
@@ -27,7 +28,7 @@ export function OrgContextBanner({ orgName }: Props) {
         className="flex items-center gap-1.5 text-xs text-[#C8922A] hover:text-[#a8771f] font-medium disabled:opacity-50 transition-colors"
       >
         <LogOut className="w-3.5 h-3.5" />
-        {exiting ? "Exiting…" : "Exit Org"}
+        {exiting ? "Switching…" : "Switch Org"}
       </button>
     </div>
   )

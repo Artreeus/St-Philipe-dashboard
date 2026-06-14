@@ -14,9 +14,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const role = session.user.role as RoleName
   const name = session.user.name ?? "User"
   const email = session.user.email ?? ""
+  const isMultiOrg = (session.user as any).isMultiOrg ?? false
 
   let activeOrgName: string | null = null
-  if (role === "SUPER_ADMIN") {
+  let exitRedirect = "/dashboard/organizations"
+
+  if (role === "SUPER_ADMIN" || isMultiOrg) {
     const cookieStore = await cookies()
     const activeOrgId = cookieStore.get("active-org-id")?.value
     if (activeOrgId) {
@@ -26,6 +29,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       })
       activeOrgName = org?.name ?? null
     }
+    if (isMultiOrg) exitRedirect = "/dashboard/select-org"
   }
 
   return (
@@ -33,7 +37,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <Sidebar role={role} />
       <div className="flex-1 flex flex-col overflow-hidden">
         <Topbar userName={name} userEmail={email} role={role} />
-        {activeOrgName && <OrgContextBanner orgName={activeOrgName} />}
+        {activeOrgName && <OrgContextBanner orgName={activeOrgName} exitRedirect={exitRedirect} />}
         <main className="flex-1 overflow-y-auto p-6 lg:p-8 bg-background">
           {children}
         </main>

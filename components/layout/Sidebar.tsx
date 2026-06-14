@@ -15,6 +15,7 @@ import {
   UserCog,
   GraduationCap,
   Building2,
+  School,
   AlertCircle,
   Bell,
   CreditCard,
@@ -45,7 +46,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: "Classes & Batches",
     href: "/dashboard/classes",
-    icon: Building2,
+    icon: School,
     roles: ["SUPER_ADMIN", "ADMIN", "TEACHER", "READ_ONLY"],
   },
   {
