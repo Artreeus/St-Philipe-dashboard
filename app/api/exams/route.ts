@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
   const body = await req.json()
-  const { title, type, classId, batchId, examDate, totalMarks, passMarks } = body
+  const { title, type, classId, batchId, examDate, totalMarks } = body
 
   if (!title || !type || !classId || !examDate) {
     return NextResponse.json({ error: "title, type, classId, examDate are required" }, { status: 400 })
@@ -65,7 +65,6 @@ export async function POST(req: NextRequest) {
       batchId: batchId ? Number(batchId) : null,
       examDate: new Date(examDate),
       totalMarks: totalMarks ? Number(totalMarks) : 100,
-      passMarks: passMarks ? Number(passMarks) : 33,
       createdById: session.user.id,
       marks: {
         create: students.map(s => ({ studentId: s.id })),

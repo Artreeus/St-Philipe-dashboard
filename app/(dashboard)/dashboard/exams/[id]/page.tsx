@@ -49,7 +49,6 @@ export default async function ExamMarksPage({ params }: { params: Promise<{ id: 
       <MarksEntry
         examId={examId}
         totalMarks={exam.totalMarks}
-        passMarks={exam.passMarks}
         marks={marks as any}
       />
     </div>

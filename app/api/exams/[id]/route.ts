@@ -39,7 +39,6 @@ export async function PUT(req: NextRequest, { params }: Params) {
       type: body.type,
       examDate: body.examDate ? new Date(body.examDate) : undefined,
       totalMarks: body.totalMarks ? Number(body.totalMarks) : undefined,
-      passMarks: body.passMarks ? Number(body.passMarks) : undefined,
     },
   })
   return NextResponse.json(updated)

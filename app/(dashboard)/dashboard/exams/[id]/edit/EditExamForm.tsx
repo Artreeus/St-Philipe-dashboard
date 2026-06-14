@@ -13,7 +13,7 @@ const EXAM_TYPES = [
 ]
 
 interface Props {
-  exam: { id: number; title: string; type: string; examDate: string | Date; totalMarks: number; passMarks: number }
+  exam: { id: number; title: string; type: string; examDate: string | Date; totalMarks: number }
 }
 
 export function EditExamForm({ exam }: Props) {
@@ -24,7 +24,6 @@ export function EditExamForm({ exam }: Props) {
   const [type, setType] = useState(exam.type)
   const [examDate, setExamDate] = useState(new Date(exam.examDate).toISOString().split("T")[0])
   const [totalMarks, setTotalMarks] = useState(String(exam.totalMarks))
-  const [passMarks, setPassMarks] = useState(String(exam.passMarks))
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -32,7 +31,7 @@ export function EditExamForm({ exam }: Props) {
     const res = await fetch(`/api/exams/${exam.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, type, examDate, totalMarks: Number(totalMarks), passMarks: Number(passMarks) }),
+      body: JSON.stringify({ title, type, examDate, totalMarks: Number(totalMarks) }),
     })
     const data = await res.json()
     setLoading(false)
@@ -49,10 +48,7 @@ export function EditExamForm({ exam }: Props) {
           <Select label="Type" value={type} onChange={e => setType(e.target.value)} options={EXAM_TYPES} />
           <Input label="Exam Date" type="date" value={examDate} onChange={e => setExamDate(e.target.value)} required />
         </div>
-        <div className="grid grid-cols-2 gap-4">
-          <Input label="Total Marks" type="number" value={totalMarks} onChange={e => setTotalMarks(e.target.value)} min={1} />
-          <Input label="Pass Marks" type="number" value={passMarks} onChange={e => setPassMarks(e.target.value)} min={1} />
-        </div>
+        <Input label="Total Marks" type="number" value={totalMarks} onChange={e => setTotalMarks(e.target.value)} min={1} />
       </div>
       {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{error}</p>}
       <div className="flex gap-3">

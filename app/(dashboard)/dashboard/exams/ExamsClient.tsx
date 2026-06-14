@@ -14,7 +14,6 @@ interface Exam {
   status: string
   examDate: string
   totalMarks: number
-  passMarks: number
   class: { id: number; name: string }
   batch: { id: number; name: string } | null
   createdBy: { name: string }
@@ -67,7 +66,7 @@ export function ExamsClient({ exams, total, page, pages, classes, currentClassId
   }
 
   async function publish(id: number) {
-    if (!confirm("Publish this exam? Grades and ranks will be calculated and editing will be locked.")) return
+    if (!confirm("Publish this exam? Ranks will be calculated and editing will be locked.")) return
     setActing(id)
     await fetch(`/api/exams/${id}/publish`, { method: "POST" })
     setActing(null)
@@ -135,7 +134,7 @@ export function ExamsClient({ exams, total, page, pages, classes, currentClassId
                   <tr key={exam.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-4 py-3">
                       <p className="font-medium text-gray-900">{exam.title}</p>
-                      <p className="text-xs text-gray-400">{exam.totalMarks} marks · pass {exam.passMarks}</p>
+                      <p className="text-xs text-gray-400">{exam.totalMarks} marks</p>
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant={TYPE_COLORS[exam.type] as any}>{TYPE_LABELS[exam.type]}</Badge>

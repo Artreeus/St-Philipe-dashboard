@@ -26,7 +26,6 @@ export function NewExamForm({ classes }: { classes: Class[] }) {
   const [batchId, setBatchId] = useState<number | null>(null)
   const [examDate, setExamDate] = useState(new Date().toISOString().split("T")[0])
   const [totalMarks, setTotalMarks] = useState("100")
-  const [passMarks, setPassMarks] = useState("33")
 
   const selectedClass = classes.find(c => c.id === classId)
 
@@ -40,7 +39,7 @@ export function NewExamForm({ classes }: { classes: Class[] }) {
     const res = await fetch("/api/exams", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, type, classId, batchId, examDate, totalMarks: Number(totalMarks), passMarks: Number(passMarks) }),
+      body: JSON.stringify({ title, type, classId, batchId, examDate, totalMarks: Number(totalMarks) }),
     })
 
     const data = await res.json()
@@ -83,10 +82,7 @@ export function NewExamForm({ classes }: { classes: Class[] }) {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <Input label="Total Marks" type="number" value={totalMarks} onChange={e => setTotalMarks(e.target.value)} min={1} />
-          <Input label="Pass Marks" type="number" value={passMarks} onChange={e => setPassMarks(e.target.value)} min={1} />
-        </div>
+        <Input label="Total Marks" type="number" value={totalMarks} onChange={e => setTotalMarks(e.target.value)} min={1} />
 
         <p className="text-xs text-gray-400">
           Mark entry rows will be auto-created for all active students in the selected class{batchId ? "/batch" : ""}.
