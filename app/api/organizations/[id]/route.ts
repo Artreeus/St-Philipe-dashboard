@@ -1,0 +1,70 @@
+import { NextRequest, NextResponse } from "next/server"
+import { prisma } from "@/lib/prisma"
+import { auth } from "@/auth"
+import { z } from "zod"
+
+type Params = { params: Promise<{ id: string }> }
+
+const updateSchema = z.object({
+  name: z.string().min(2).optional(),
+  isActive: z.boolean().optional(),
+})
+
+export async function GET(_req: NextRequest, { params }: Params) {
+  const session = await auth()
+  if (session?.user?.role !== "SUPER_ADMIN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+  }
+
+  const { id } = await params
+  const org = await prisma.organization.findUnique({
+    where: { id },
+    include: { _count: { select: { users: true, students: true, classes: true } } },
+  })
+  if (!org) return NextResponse.json({ error: "Not found" }, { status: 404 })
+  return NextResponse.json(org)
+}
+
+export async function PUT(req: NextRequest, { params }: Params) {
+  const session = await auth()
+  if (session?.user?.role !== "SUPER_ADMIN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+  }
+
+  const { id } = await params
+  const body = await req.json()
+  const parsed = updateSchema.safeParse(body)
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
+  }
+
+  const org = await prisma.organization.update({
+    where: { id },
+    data: parsed.data,
+  })
+  return NextResponse.json(org)
+}
+
+export async function DELETE(_req: NextRequest, { params }: Params) {
+  const session = await auth()
+  if (session?.user?.role !== "SUPER_ADMIN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+  }
+
+  const { id } = await params
+  const counts = await prisma.organization.findUnique({
+    where: { id },
+    include: { _count: { select: { students: true, users: true } } },
+  })
+  if (!counts) return NextResponse.json({ error: "Not found" }, { status: 404 })
+
+  if (counts._count.students > 0 || counts._count.users > 0) {
+    return NextResponse.json(
+      { error: "Cannot delete an organization that has students or users. Remove them first." },
+      { status: 409 }
+    )
+  }
+
+  await prisma.organization.delete({ where: { id } })
+  return NextResponse.json({ ok: true })
+}
