@@ -48,6 +48,7 @@ export async function sendAndLog(opts: {
   message: string
   studentId?: string
   examId?: number
+  orgId: string
 }): Promise<void> {
   const result = await sendSms([opts.to], opts.message)
 
@@ -57,6 +58,7 @@ export async function sendAndLog(opts: {
       message: opts.message,
       studentId: opts.studentId ?? null,
       examId: opts.examId ?? null,
+      orgId: opts.orgId,
       status: result.success ? "SENT" : "FAILED",
       mimsmsMessageId: result.messageId ?? null,
       sentAt: result.success ? new Date() : null,

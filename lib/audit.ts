@@ -2,6 +2,7 @@ import { prisma } from "./prisma"
 
 export async function logAction(
   userId: string,
+  orgId: string,
   action: string,
   entityType: string,
   entityId?: string,
@@ -10,7 +11,7 @@ export async function logAction(
 ): Promise<void> {
   try {
     await prisma.auditLog.create({
-      data: { userId, action, entityType, entityId: entityId ?? null, detail: detail ?? null, ip: ip ?? null },
+      data: { userId, orgId, action, entityType, entityId: entityId ?? null, detail: detail ?? null, ip: ip ?? null },
     })
   } catch {
     // Audit failures must never break the main flow
