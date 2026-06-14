@@ -49,3 +49,5 @@ phase-*.md
 
 # prisma generated engine
 prisma/generated/
+
+.vercel
