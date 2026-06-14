@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { getOrgId } from "@/lib/org"
 
 export async function GET(req: NextRequest) {
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
   const { searchParams } = req.nextUrl
   const month = searchParams.get("month") ? Number(searchParams.get("month")) : undefined
   const year = searchParams.get("year") ? Number(searchParams.get("year")) : new Date().getFullYear()
 
-  const where: any = {}
+  const where: any = { orgId }
   if (month) where.month = month
   if (year) where.year = year
 

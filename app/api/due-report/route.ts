@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { getOrgId } from "@/lib/org"
 
 export async function GET(req: NextRequest) {
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
   const { searchParams } = req.nextUrl
   const classId = searchParams.get("classId") ? Number(searchParams.get("classId")) : undefined
   const batchId = searchParams.get("batchId") ? Number(searchParams.get("batchId")) : undefined
@@ -10,11 +14,12 @@ export async function GET(req: NextRequest) {
 
   const feeWhere: any = {
     status: { in: ["PENDING", "PARTIAL", "OVERDUE"] },
+    orgId,
   }
   if (month) feeWhere.month = month
   if (year) feeWhere.year = year
 
-  const studentWhere: any = { isActive: true }
+  const studentWhere: any = { isActive: true, orgId }
   if (classId) studentWhere.classId = classId
   if (batchId) studentWhere.batchId = batchId
 

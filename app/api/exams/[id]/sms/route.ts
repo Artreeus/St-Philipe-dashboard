@@ -1,29 +1,33 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { sendAndLog, renderTemplate } from "@/lib/mimsms"
+import { getOrgId } from "@/lib/org"
 
 type Params = { params: Promise<{ id: string }> }
 
 export async function POST(req: NextRequest, { params }: Params) {
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
   const { id } = await params
   const examId = Number(id)
   const body = await req.json()
   const studentIds: string[] | undefined = body.studentIds
 
-  const exam = await prisma.exam.findUnique({ where: { id: examId } })
+  const exam = await prisma.exam.findUnique({ where: { id: examId, orgId } })
   if (!exam) return NextResponse.json({ error: "Not found" }, { status: 404 })
   if (exam.status !== "PUBLISHED") {
     return NextResponse.json({ error: "Can only send SMS for published exams" }, { status: 400 })
   }
 
   const template = await prisma.smsTemplate.findFirst({
-    where: { name: "exam_result", isActive: true },
+    where: { name: "exam_result", isActive: true, orgId },
   })
   const templateBody =
     template?.body ??
     "Dear {guardian_name}, {student_name} scored {obtained}/{total} ({percentage}%) in {exam_title}. Grade: {grade}. Result: {result}. - St. Philipe Academic"
 
-  const marksWhere: any = { examId }
+  const marksWhere: any = { examId, exam: { orgId } }
   if (studentIds?.length) marksWhere.studentId = { in: studentIds }
 
   const marks = await prisma.mark.findMany({
@@ -58,6 +62,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       message,
       studentId: mark.studentId,
       examId,
+      orgId,
     })
 
     sent++

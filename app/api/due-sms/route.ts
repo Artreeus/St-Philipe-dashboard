@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { sendAndLog, renderTemplate } from "@/lib/mimsms"
 import { monthYearLabel } from "@/lib/receipt"
+import { getOrgId } from "@/lib/org"
 
 export async function POST(req: NextRequest) {
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
   const body = await req.json()
   const studentIds: string[] = body.studentIds ?? []
 
@@ -12,7 +16,7 @@ export async function POST(req: NextRequest) {
   }
 
   const template = await prisma.smsTemplate.findFirst({
-    where: { name: "due_reminder", isActive: true },
+    where: { name: "due_reminder", isActive: true, orgId },
   })
   const templateBody =
     template?.body ??
@@ -22,11 +26,11 @@ export async function POST(req: NextRequest) {
 
   for (const studentId of studentIds) {
     const student = await prisma.student.findUnique({
-      where: { id: studentId },
+      where: { id: studentId, orgId },
       include: {
         guardian: true,
         studentFees: {
-          where: { status: { in: ["PENDING", "PARTIAL", "OVERDUE"] } },
+          where: { status: { in: ["PENDING", "PARTIAL", "OVERDUE"] }, orgId },
           include: { payments: { select: { amount: true } } },
         },
       },
@@ -54,7 +58,7 @@ export async function POST(req: NextRequest) {
       due_date: dueDate,
     })
 
-    await sendAndLog({ to: student.guardian.phone, message, studentId })
+    await sendAndLog({ to: student.guardian.phone, message, studentId, orgId })
     sent++
   }
 

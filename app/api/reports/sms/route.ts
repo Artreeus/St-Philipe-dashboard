@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { getOrgId } from "@/lib/org"
 
 export async function GET(req: NextRequest) {
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
   const { searchParams } = req.nextUrl
   const from = searchParams.get("from")
   const to = searchParams.get("to")
 
-  const where: any = {}
+  const where: any = { orgId }
   if (from || to) {
     where.createdAt = {}
     if (from) where.createdAt.gte = new Date(from)

@@ -3,6 +3,7 @@ import { auth } from "@/auth"
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { generateStudentId } from "@/lib/studentId"
+import { getOrgId } from "@/lib/org"
 
 const schema = z.object({
   name: z.string().min(1),
@@ -27,6 +28,9 @@ export async function GET(req: Request) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
   const { searchParams } = new URL(req.url)
   const search = searchParams.get("search") ?? ""
   const classId = searchParams.get("classId")
@@ -37,6 +41,7 @@ export async function GET(req: Request) {
 
   const where = {
     AND: [
+      { orgId },
       search ? {
         OR: [
           { name: { contains: search, mode: "insensitive" as const } },
@@ -72,6 +77,9 @@ export async function POST(req: Request) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
   const body = await req.json()
   const parsed = schema.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
@@ -81,18 +89,19 @@ export async function POST(req: Request) {
   let finalGuardianId = guardianId ?? null
   if (newGuardian && !guardianId) {
     try {
-      const guardian = await prisma.guardian.create({ data: newGuardian })
+      const guardian = await prisma.guardian.create({ data: { ...newGuardian, orgId } })
       finalGuardianId = guardian.id
     } catch {
       return NextResponse.json({ error: "Guardian phone already exists" }, { status: 409 })
     }
   }
 
-  const studentId = await generateStudentId()
+  const studentId = await generateStudentId(orgId)
   const student = await prisma.student.create({
     data: {
       ...data,
       studentId,
+      orgId,
       guardianId: finalGuardianId,
       admissionDate: admissionDate ? new Date(admissionDate) : new Date(),
     },

@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { getOrgId } from "@/lib/org"
 
 export async function GET(req: NextRequest) {
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
   const { searchParams } = req.nextUrl
   const studentId = searchParams.get("studentId") ?? undefined
   const status = searchParams.get("status") as any ?? undefined
@@ -10,7 +14,7 @@ export async function GET(req: NextRequest) {
   const page = Math.max(1, Number(searchParams.get("page") ?? "1"))
   const limit = 25
 
-  const where: any = {}
+  const where: any = { orgId }
   if (studentId) where.studentId = studentId
   if (status) where.status = status
   if (month) where.month = month
@@ -35,6 +39,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
   const body = await req.json()
   const { studentId, categoryId, amount, month, year, dueDate, discount } = body
   if (!studentId || !categoryId || amount === undefined) {
@@ -45,6 +52,7 @@ export async function POST(req: NextRequest) {
       data: {
         studentId,
         categoryId: Number(categoryId),
+        orgId,
         amount: Number(amount),
         month: month ? Number(month) : null,
         year: year ? Number(year) : null,

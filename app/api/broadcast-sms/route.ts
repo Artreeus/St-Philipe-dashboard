@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { sendAndLog, renderTemplate } from "@/lib/mimsms"
+import { getOrgId } from "@/lib/org"
 
 export async function POST(req: NextRequest) {
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
   const body = await req.json()
   const { target, classId, batchId, message, templateId } = body
 
@@ -12,11 +16,11 @@ export async function POST(req: NextRequest) {
 
   let templateBody = message as string
   if (templateId && !message) {
-    const tmpl = await prisma.smsTemplate.findUnique({ where: { id: Number(templateId) } })
+    const tmpl = await prisma.smsTemplate.findUnique({ where: { id: Number(templateId), orgId } })
     templateBody = tmpl?.body ?? ""
   }
 
-  const studentWhere: any = { isActive: true }
+  const studentWhere: any = { isActive: true, orgId }
   if (target === "class" && classId) studentWhere.classId = Number(classId)
   if (target === "batch" && batchId) studentWhere.batchId = Number(batchId)
 
@@ -40,7 +44,7 @@ export async function POST(req: NextRequest) {
       class_name: student.class.name,
     })
 
-    await sendAndLog({ to: phone, message: rendered, studentId: student.id })
+    await sendAndLog({ to: phone, message: rendered, studentId: student.id, orgId })
     sent++
   }
 

@@ -1,14 +1,18 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { getOrgId } from "@/lib/org"
 
 export async function GET(req: NextRequest) {
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
   const { searchParams } = req.nextUrl
   const userId = searchParams.get("userId") ?? undefined
   const action = searchParams.get("action") ?? undefined
   const page = Math.max(1, Number(searchParams.get("page") ?? "1"))
   const limit = 30
 
-  const where: any = {}
+  const where: any = { orgId }
   if (userId) where.userId = userId
   if (action) where.action = { contains: action, mode: "insensitive" }
 

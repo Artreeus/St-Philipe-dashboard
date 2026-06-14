@@ -2,10 +2,14 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/auth"
 import { generateReceiptNumber, recalcFeeStatus } from "@/lib/receipt"
+import { getOrgId } from "@/lib/org"
 
 export async function POST(req: NextRequest) {
   const session = await auth()
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
 
   const body = await req.json()
   const { studentFeeId, amount, method, paidAt, notes } = body
@@ -15,7 +19,7 @@ export async function POST(req: NextRequest) {
   }
 
   const fee = await prisma.studentFee.findUnique({
-    where: { id: Number(studentFeeId) },
+    where: { id: Number(studentFeeId), orgId },
     include: { payments: { select: { amount: true } } },
   })
   if (!fee) return NextResponse.json({ error: "Fee not found" }, { status: 404 })

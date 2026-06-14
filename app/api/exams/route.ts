@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/auth"
+import { getOrgId } from "@/lib/org"
 
 export async function GET(req: NextRequest) {
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
   const { searchParams } = req.nextUrl
   const classId = searchParams.get("classId") ? Number(searchParams.get("classId")) : undefined
   const batchId = searchParams.get("batchId") ? Number(searchParams.get("batchId")) : undefined
@@ -11,7 +15,7 @@ export async function GET(req: NextRequest) {
   const page = Math.max(1, Number(searchParams.get("page") ?? "1"))
   const limit = 20
 
-  const where: any = {}
+  const where: any = { orgId }
   if (classId) where.classId = classId
   if (batchId) where.batchId = batchId
   if (status) where.status = status
@@ -40,6 +44,9 @@ export async function POST(req: NextRequest) {
   const session = await auth()
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
   const body = await req.json()
   const { title, type, classId, batchId, examDate, totalMarks } = body
 
@@ -50,6 +57,7 @@ export async function POST(req: NextRequest) {
   // fetch students to create blank mark rows
   const students = await prisma.student.findMany({
     where: {
+      orgId,
       classId: Number(classId),
       ...(batchId ? { batchId: Number(batchId) } : {}),
       isActive: true,
@@ -61,6 +69,7 @@ export async function POST(req: NextRequest) {
     data: {
       title,
       type,
+      orgId,
       classId: Number(classId),
       batchId: batchId ? Number(batchId) : null,
       examDate: new Date(examDate),

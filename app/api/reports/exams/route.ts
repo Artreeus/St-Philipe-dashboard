@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { getOrgId } from "@/lib/org"
 
 export async function GET(req: NextRequest) {
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
   const { searchParams } = req.nextUrl
   const examId = searchParams.get("examId") ? Number(searchParams.get("examId")) : undefined
 
   if (!examId) {
     const exams = await prisma.exam.findMany({
-      where: { status: { in: ["PUBLISHED", "ARCHIVED"] } },
+      where: { status: { in: ["PUBLISHED", "ARCHIVED"] }, orgId },
       include: { class: { select: { name: true } }, batch: { select: { name: true } } },
       orderBy: { examDate: "desc" },
     })
@@ -15,7 +19,7 @@ export async function GET(req: NextRequest) {
   }
 
   const exam = await prisma.exam.findUnique({
-    where: { id: examId },
+    where: { id: examId, orgId },
     include: { class: true, batch: true },
   })
   if (!exam) return NextResponse.json({ error: "Not found" }, { status: 404 })
