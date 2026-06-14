@@ -5,15 +5,17 @@ import { Modal } from "@/components/ui/Modal"
 import { Input, Select } from "@/components/ui/Input"
 import { Button } from "@/components/ui/Button"
 import { Badge } from "@/components/ui/Badge"
-import { Plus, Pencil, KeyRound, ToggleLeft, ToggleRight } from "lucide-react"
+import { Plus, Pencil, KeyRound, ToggleLeft, ToggleRight, UserPlus, Link2Off } from "lucide-react"
 
 interface User {
   id: string
   name: string
   email: string
   isActive: boolean
+  isExtra: boolean
   lastLoginAt: string | null
   role: { id: number; name: string }
+  org?: { name: string } | null
 }
 interface Role { id: number; name: string }
 
@@ -22,7 +24,17 @@ const ROLE_COLORS: Record<string, string> = {
   ACCOUNTANT: "accent", RECEPTIONIST: "warning", SMS_MANAGER: "success", READ_ONLY: "inactive",
 }
 
-export function StaffClient({ users: initial, roles, currentUserId }: { users: User[]; roles: Role[]; currentUserId: string }) {
+export function StaffClient({
+  users: initial,
+  roles,
+  currentUserId,
+  isSuperAdmin,
+}: {
+  users: User[]
+  roles: Role[]
+  currentUserId: string
+  isSuperAdmin?: boolean
+}) {
   const router = useRouter()
   const [users, setUsers] = useState(initial)
   const [acting, setActing] = useState<string | null>(null)
@@ -50,6 +62,46 @@ export function StaffClient({ users: initial, roles, currentUserId }: { users: U
   const [resetting, setResetting] = useState(false)
   const [resetError, setResetError] = useState("")
 
+  // Assign existing user modal
+  const [showAssign, setShowAssign] = useState(false)
+  const [availableUsers, setAvailableUsers] = useState<User[]>([])
+  const [assignSearch, setAssignSearch] = useState("")
+  const [assignLoading, setAssignLoading] = useState(false)
+  const [assignError, setAssignError] = useState("")
+  const [assigning, setAssigning] = useState<string | null>(null)
+
+  async function openAssign() {
+    setShowAssign(true)
+    setAssignSearch("")
+    setAssignError("")
+    setAssignLoading(true)
+    const res = await fetch("/api/users?mode=available")
+    const data = await res.json()
+    setAssignLoading(false)
+    if (res.ok) setAvailableUsers(data)
+  }
+
+  async function handleAssign(userId: string) {
+    setAssigning(userId)
+    setAssignError("")
+    const res = await fetch(`/api/users/${userId}/assign-to-org`, { method: "POST" })
+    const data = await res.json()
+    setAssigning(null)
+    if (!res.ok) { setAssignError(data.error ?? "Failed to assign"); return }
+    const added = availableUsers.find(u => u.id === userId)
+    if (added) {
+      setUsers(prev => [{ ...added, isExtra: true }, ...prev])
+      setAvailableUsers(prev => prev.filter(u => u.id !== userId))
+    }
+  }
+
+  async function handleUnassign(user: User) {
+    setActing(user.id)
+    const res = await fetch(`/api/users/${user.id}/assign-to-org`, { method: "DELETE" })
+    setActing(null)
+    if (res.ok) setUsers(prev => prev.filter(u => u.id !== user.id))
+  }
+
   async function createUser() {
     if (!newName || !newEmail || !newPassword) { setCreateError("All fields required"); return }
     setCreating(true); setCreateError("")
@@ -76,7 +128,7 @@ export function StaffClient({ users: initial, roles, currentUserId }: { users: U
     const data = await res.json()
     setEditing(false)
     if (!res.ok) { setEditError(data.error ?? "Failed"); return }
-    setUsers(prev => prev.map(u => u.id === editUser.id ? data : u))
+    setUsers(prev => prev.map(u => u.id === editUser.id ? { ...data, isExtra: editUser.isExtra } : u))
     setEditUser(null)
     router.refresh()
   }
@@ -103,12 +155,21 @@ export function StaffClient({ users: initial, roles, currentUserId }: { users: U
     })
     const data = await res.json()
     setActing(null)
-    if (res.ok) setUsers(prev => prev.map(u => u.id === user.id ? data : u))
+    if (res.ok) setUsers(prev => prev.map(u => u.id === user.id ? { ...data, isExtra: user.isExtra } : u))
   }
+
+  const filteredAvailable = availableUsers.filter(u =>
+    !assignSearch || u.name.toLowerCase().includes(assignSearch.toLowerCase()) || u.email.toLowerCase().includes(assignSearch.toLowerCase())
+  )
 
   return (
     <div>
-      <div className="flex justify-end mb-4">
+      <div className="flex justify-end gap-2 mb-4">
+        {isSuperAdmin && (
+          <Button size="sm" variant="outline" onClick={openAssign}>
+            <UserPlus className="w-4 h-4" /> Assign Existing User
+          </Button>
+        )}
         <Button size="sm" onClick={() => { setShowCreate(true); setCreateError("") }}>
           <Plus className="w-4 h-4" /> New Staff Member
         </Button>
@@ -134,10 +195,22 @@ export function StaffClient({ users: initial, roles, currentUserId }: { users: U
                     <div className="w-8 h-8 rounded-full bg-[#1A2E6B]/10 flex items-center justify-center flex-shrink-0">
                       <span className="text-[#1A2E6B] text-xs font-bold">{user.name.charAt(0)}</span>
                     </div>
-                    <span className="font-medium text-gray-900">{user.name}</span>
-                    {user.id === currentUserId && (
-                      <span className="text-xs text-[#3DB8E8] bg-[#3DB8E8]/10 px-1.5 py-0.5 rounded">You</span>
-                    )}
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-medium text-gray-900">{user.name}</span>
+                        {user.id === currentUserId && (
+                          <span className="text-xs text-[#3DB8E8] bg-[#3DB8E8]/10 px-1.5 py-0.5 rounded">You</span>
+                        )}
+                        {user.isExtra && (
+                          <span className="text-xs text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">
+                            Guest
+                          </span>
+                        )}
+                      </div>
+                      {user.isExtra && user.org && (
+                        <p className="text-[10px] text-gray-400">Primary: {user.org.name}</p>
+                      )}
+                    </div>
                   </div>
                 </td>
                 <td className="px-4 py-3 text-gray-500">{user.email}</td>
@@ -156,26 +229,41 @@ export function StaffClient({ users: initial, roles, currentUserId }: { users: U
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-1">
-                    {user.id !== currentUserId && (
-                      <>
+                    {user.isExtra ? (
+                      // Guest users: only unassign from this org
+                      isSuperAdmin && (
                         <button
-                          onClick={() => { setEditUser(user); setEditName(user.name); setEditRoleId(user.role.id); setEditActive(user.isActive); setEditError("") }}
-                          className="p-1.5 text-gray-400 hover:text-[#1A2E6B] rounded hover:bg-gray-100" title="Edit">
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => { setResetUser(user); setNewPwd(""); setResetError("") }}
-                          className="p-1.5 text-gray-400 hover:text-[#C8922A] rounded hover:bg-gray-100" title="Reset Password">
-                          <KeyRound className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => toggleActive(user)}
+                          onClick={() => handleUnassign(user)}
                           disabled={acting === user.id}
-                          className={`p-1.5 rounded hover:bg-gray-100 transition ${user.isActive ? "text-green-500 hover:text-red-500" : "text-gray-300 hover:text-green-500"}`}
-                          title={user.isActive ? "Deactivate" : "Activate"}>
-                          {user.isActive ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
+                          className="p-1.5 text-gray-400 hover:text-red-500 rounded hover:bg-gray-100 disabled:opacity-50"
+                          title="Remove from this org"
+                        >
+                          <Link2Off className="w-3.5 h-3.5" />
                         </button>
-                      </>
+                      )
+                    ) : (
+                      // Primary users: full control
+                      user.id !== currentUserId && (
+                        <>
+                          <button
+                            onClick={() => { setEditUser(user); setEditName(user.name); setEditRoleId(user.role.id); setEditActive(user.isActive); setEditError("") }}
+                            className="p-1.5 text-gray-400 hover:text-[#1A2E6B] rounded hover:bg-gray-100" title="Edit">
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => { setResetUser(user); setNewPwd(""); setResetError("") }}
+                            className="p-1.5 text-gray-400 hover:text-[#C8922A] rounded hover:bg-gray-100" title="Reset Password">
+                            <KeyRound className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => toggleActive(user)}
+                            disabled={acting === user.id}
+                            className={`p-1.5 rounded hover:bg-gray-100 transition ${user.isActive ? "text-green-500 hover:text-red-500" : "text-gray-300 hover:text-green-500"}`}
+                            title={user.isActive ? "Deactivate" : "Activate"}>
+                            {user.isActive ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
+                          </button>
+                        </>
+                      )
                     )}
                   </div>
                 </td>
@@ -183,6 +271,10 @@ export function StaffClient({ users: initial, roles, currentUserId }: { users: U
             ))}
           </tbody>
         </table>
+
+        {users.length === 0 && (
+          <div className="py-12 text-center text-gray-400 text-sm">No staff members yet.</div>
+        )}
       </div>
 
       {/* Create modal */}
@@ -228,6 +320,47 @@ export function StaffClient({ users: initial, roles, currentUserId }: { users: U
             <Button onClick={resetPassword} loading={resetting}>Reset Password</Button>
             <Button variant="outline" onClick={() => setResetUser(null)}>Cancel</Button>
           </div>
+        </div>
+      </Modal>
+
+      {/* Assign existing user modal */}
+      <Modal open={showAssign} onClose={() => setShowAssign(false)} title="Assign Existing User to This Org">
+        <div className="space-y-4">
+          <Input
+            label="Search"
+            placeholder="Name or email…"
+            value={assignSearch}
+            onChange={e => setAssignSearch(e.target.value)}
+          />
+          {assignError && <p className="text-sm text-red-600">{assignError}</p>}
+          <div className="max-h-64 overflow-y-auto divide-y divide-gray-100 border border-gray-200 rounded-lg">
+            {assignLoading && (
+              <p className="text-sm text-gray-400 text-center py-6">Loading…</p>
+            )}
+            {!assignLoading && filteredAvailable.length === 0 && (
+              <p className="text-sm text-gray-400 text-center py-6">No users available to assign.</p>
+            )}
+            {!assignLoading && filteredAvailable.map(u => (
+              <div key={u.id} className="flex items-center justify-between px-4 py-3 hover:bg-gray-50">
+                <div>
+                  <p className="text-sm font-medium text-gray-900">{u.name}</p>
+                  <p className="text-xs text-gray-400">{u.email} · {u.role.name.replace("_", " ")}</p>
+                  {u.org && <p className="text-[10px] text-gray-400">Primary: {u.org.name}</p>}
+                </div>
+                <button
+                  onClick={() => handleAssign(u.id)}
+                  disabled={assigning === u.id}
+                  className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[#1A2E6B] text-white hover:bg-[#1A2E6B]/90 disabled:opacity-50 transition-colors"
+                >
+                  {assigning === u.id ? "Adding…" : "Assign"}
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-gray-400">
+            Guest users can switch between orgs after logging out and back in.
+          </p>
+          <Button variant="outline" onClick={() => setShowAssign(false)} className="w-full">Done</Button>
         </div>
       </Modal>
     </div>
