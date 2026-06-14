@@ -1,6 +1,5 @@
 "use client"
-import { useRouter } from "next/navigation"
-import { useTransition } from "react"
+import { useState } from "react"
 import { Building2, LogOut } from "lucide-react"
 
 interface Props {
@@ -8,12 +7,12 @@ interface Props {
 }
 
 export function OrgContextBanner({ orgName }: Props) {
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
+  const [exiting, setExiting] = useState(false)
 
   async function handleExit() {
+    setExiting(true)
     await fetch("/api/organizations/exit", { method: "POST" })
-    startTransition(() => router.push("/dashboard/organizations"))
+    window.location.href = "/dashboard/organizations"
   }
 
   return (
@@ -24,11 +23,11 @@ export function OrgContextBanner({ orgName }: Props) {
       </div>
       <button
         onClick={handleExit}
-        disabled={pending}
+        disabled={exiting}
         className="flex items-center gap-1.5 text-xs text-[#C8922A] hover:text-[#a8771f] font-medium disabled:opacity-50 transition-colors"
       >
         <LogOut className="w-3.5 h-3.5" />
-        Exit Org
+        {exiting ? "Exiting…" : "Exit Org"}
       </button>
     </div>
   )

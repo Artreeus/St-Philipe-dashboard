@@ -1,7 +1,6 @@
 "use client"
-import { useState, useTransition } from "react"
-import { useRouter } from "next/navigation"
-import { Building2, Users, GraduationCap, BookOpen, LogIn, Plus, AlertTriangle } from "lucide-react"
+import { useState } from "react"
+import { Building2, Users, GraduationCap, BookOpen, LogIn, Plus, AlertTriangle, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/Button"
 
 interface Org {
@@ -18,41 +17,66 @@ interface Props {
   atLimit: boolean
 }
 
-export function OrgsClient({ orgs, atLimit }: Props) {
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
-  const [acting, setActing] = useState<string | null>(null)
+export function OrgsClient({ orgs: initialOrgs, atLimit: initialAtLimit }: Props) {
+  const [orgs, setOrgs] = useState(initialOrgs)
+  const [atLimit, setAtLimit] = useState(initialAtLimit)
+  const [entering, setEntering] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<{ id: string; msg: string } | null>(null)
   const [creating, setCreating] = useState(false)
   const [form, setForm] = useState({ name: "", slug: "" })
-  const [error, setError] = useState<string | null>(null)
+  const [createError, setCreateError] = useState<string | null>(null)
+  const [createLoading, setCreateLoading] = useState(false)
 
   async function handleEnter(id: string) {
-    setActing(id)
+    setEntering(id)
     await fetch(`/api/organizations/${id}/enter`, { method: "POST" })
-    setActing(null)
-    startTransition(() => router.push("/dashboard"))
+    window.location.href = "/dashboard"
+  }
+
+  async function handleDelete(id: string) {
+    setDeleting(id)
+    setDeleteError(null)
+    const res = await fetch(`/api/organizations/${id}`, { method: "DELETE" })
+    if (!res.ok) {
+      const data = await res.json()
+      setDeleteError({ id, msg: data.error ?? "Failed to delete" })
+      setDeleting(null)
+      setConfirmDelete(null)
+      return
+    }
+    const updated = orgs.filter(o => o.id !== id)
+    setOrgs(updated)
+    setAtLimit(updated.length >= 3)
+    setDeleting(null)
+    setConfirmDelete(null)
   }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
-    setError(null)
+    setCreateError(null)
+    setCreateLoading(true)
     const res = await fetch("/api/organizations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(form),
     })
     const data = await res.json()
+    setCreateLoading(false)
     if (!res.ok) {
       if (res.status === 503) {
-        setError(data.message)
+        setCreateError(data.message)
       } else {
-        setError(data.error?.formErrors?.[0] ?? data.error ?? "Failed to create organization")
+        setCreateError(data.error?.formErrors?.[0] ?? data.error ?? "Failed to create organization")
       }
       return
     }
+    const updated = [...orgs, { ...data, _count: { users: 0, students: 0, classes: 0 } }]
+    setOrgs(updated)
+    setAtLimit(updated.length >= 3)
     setCreating(false)
     setForm({ name: "", slug: "" })
-    router.refresh()
   }
 
   function toSlug(name: string) {
@@ -80,58 +104,109 @@ export function OrgsClient({ orgs, atLimit }: Props) {
 
       {/* Org cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {orgs.map(org => (
-          <div key={org.id} className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-[#1A2E6B]/10 flex items-center justify-center">
-                  <Building2 className="w-5 h-5 text-[#1A2E6B]" />
-                </div>
-                <div>
-                  <p className="font-semibold text-gray-900">{org.name}</p>
-                  <p className="text-xs text-gray-400 font-mono">{org.slug}</p>
-                </div>
-              </div>
-              <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${org.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
-                {org.isActive ? "Active" : "Inactive"}
-              </span>
-            </div>
+        {orgs.map(org => {
+          const isConfirming = confirmDelete === org.id
+          const hasError = deleteError?.id === org.id
 
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="bg-gray-50 rounded-lg p-2">
-                <div className="flex items-center justify-center gap-1 text-[#1A2E6B]">
-                  <GraduationCap className="w-3.5 h-3.5" />
-                  <span className="text-sm font-bold">{org._count.students}</span>
-                </div>
-                <p className="text-[10px] text-gray-400 mt-0.5">Students</p>
-              </div>
-              <div className="bg-gray-50 rounded-lg p-2">
-                <div className="flex items-center justify-center gap-1 text-[#3DB8E8]">
-                  <Users className="w-3.5 h-3.5" />
-                  <span className="text-sm font-bold">{org._count.users}</span>
-                </div>
-                <p className="text-[10px] text-gray-400 mt-0.5">Staff</p>
-              </div>
-              <div className="bg-gray-50 rounded-lg p-2">
-                <div className="flex items-center justify-center gap-1 text-[#C8922A]">
-                  <BookOpen className="w-3.5 h-3.5" />
-                  <span className="text-sm font-bold">{org._count.classes}</span>
-                </div>
-                <p className="text-[10px] text-gray-400 mt-0.5">Classes</p>
-              </div>
-            </div>
-
-            <Button
-              size="sm"
-              className="w-full"
-              onClick={() => handleEnter(org.id)}
-              disabled={acting === org.id || pending}
+          return (
+            <div
+              key={org.id}
+              className={`bg-white rounded-xl border p-5 space-y-4 transition-colors ${isConfirming ? "border-red-300 bg-red-50/40" : "border-gray-200"}`}
             >
-              <LogIn className="w-4 h-4" />
-              {acting === org.id ? "Entering…" : "Enter Organization"}
-            </Button>
-          </div>
-        ))}
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-lg bg-[#1A2E6B]/10 flex items-center justify-center flex-shrink-0">
+                    <Building2 className="w-5 h-5 text-[#1A2E6B]" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-gray-900 truncate">{org.name}</p>
+                    <p className="text-xs text-gray-400 font-mono truncate">{org.slug}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${org.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
+                    {org.isActive ? "Active" : "Inactive"}
+                  </span>
+                  <button
+                    onClick={() => {
+                      setConfirmDelete(isConfirming ? null : org.id)
+                      setDeleteError(null)
+                    }}
+                    className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                    title="Delete organization"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Delete error */}
+              {hasError && (
+                <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                  <p className="text-xs text-red-600">{deleteError.msg}</p>
+                </div>
+              )}
+
+              {/* Delete confirmation */}
+              {isConfirming ? (
+                <div className="space-y-2">
+                  <p className="text-xs text-red-600 font-medium">Delete this organization? This cannot be undone.</p>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleDelete(org.id)}
+                      disabled={deleting === org.id}
+                      className="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-red-500 text-white hover:bg-red-600 disabled:opacity-60 transition-colors"
+                    >
+                      {deleting === org.id ? "Deleting…" : "Yes, delete"}
+                    </button>
+                    <button
+                      onClick={() => { setConfirmDelete(null); setDeleteError(null) }}
+                      className="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="bg-gray-50 rounded-lg p-2">
+                      <div className="flex items-center justify-center gap-1 text-[#1A2E6B]">
+                        <GraduationCap className="w-3.5 h-3.5" />
+                        <span className="text-sm font-bold">{org._count.students}</span>
+                      </div>
+                      <p className="text-[10px] text-gray-400 mt-0.5">Students</p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg p-2">
+                      <div className="flex items-center justify-center gap-1 text-[#3DB8E8]">
+                        <Users className="w-3.5 h-3.5" />
+                        <span className="text-sm font-bold">{org._count.users}</span>
+                      </div>
+                      <p className="text-[10px] text-gray-400 mt-0.5">Staff</p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg p-2">
+                      <div className="flex items-center justify-center gap-1 text-[#C8922A]">
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span className="text-sm font-bold">{org._count.classes}</span>
+                      </div>
+                      <p className="text-[10px] text-gray-400 mt-0.5">Classes</p>
+                    </div>
+                  </div>
+
+                  <Button
+                    size="sm"
+                    className="w-full"
+                    onClick={() => handleEnter(org.id)}
+                    disabled={entering === org.id}
+                  >
+                    <LogIn className="w-4 h-4" />
+                    {entering === org.id ? "Entering…" : "Enter Organization"}
+                  </Button>
+                </>
+              )}
+            </div>
+          )
+        })}
 
         {/* Create new card */}
         {!atLimit && !creating && (
@@ -149,9 +224,9 @@ export function OrgsClient({ orgs, atLimit }: Props) {
           <form onSubmit={handleCreate} className="bg-white rounded-xl border border-[#1A2E6B]/30 p-5 space-y-4">
             <p className="font-semibold text-gray-900 text-sm">New Organization</p>
 
-            {error && (
+            {createError && (
               <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-                <p className="text-xs text-red-600">{error}</p>
+                <p className="text-xs text-red-600">{createError}</p>
               </div>
             )}
 
@@ -181,8 +256,12 @@ export function OrgsClient({ orgs, atLimit }: Props) {
             </div>
 
             <div className="flex gap-2">
-              <Button type="submit" size="sm" className="flex-1">Create</Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => { setCreating(false); setError(null) }}>Cancel</Button>
+              <Button type="submit" size="sm" className="flex-1" disabled={createLoading}>
+                {createLoading ? "Creating…" : "Create"}
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => { setCreating(false); setCreateError(null) }}>
+                Cancel
+              </Button>
             </div>
           </form>
         )}
