@@ -42,6 +42,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           name: user.name,
           email: user.email,
           role: user.role.name,
+          orgId: user.orgId ?? null,
         }
       },
     }),
@@ -51,6 +52,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.id = user.id as string
         token.role = (user as any).role
+        token.orgId = (user as any).orgId ?? null
       }
       return token
     },
@@ -58,6 +60,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (token) {
         session.user.id = token.id as string
         session.user.role = token.role as any
+        session.user.orgId = token.orgId as string | null
       }
       return session
     },

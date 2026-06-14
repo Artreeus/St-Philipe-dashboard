@@ -7,6 +7,32 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ─── Organizations ────────────────────────────────────────────────────────────
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users         User[]
+  classes       Class[]
+  batches       Batch[]
+  subjects      Subject[]
+  students      Student[]
+  guardians     Guardian[]
+  exams         Exam[]
+  feeCategories FeeCategory[]
+  studentFees   StudentFee[]
+  expenses      Expense[]
+  smsTemplates  SmsTemplate[]
+  smsLogs       SmsLog[]
+  auditLogs     AuditLog[]
+  settings      SystemSetting[]
+}
+
 // ─── Auth & Roles ────────────────────────────────────────────────────────────
 
 enum RoleName {
@@ -38,62 +64,72 @@ model Permission {
 }
 
 model User {
-  id          String    @id @default(cuid())
+  id          String        @id @default(cuid())
   name        String
-  email       String    @unique
+  email       String        @unique
   password    String
   roleId      Int
-  role        Role      @relation(fields: [roleId], references: [id])
-  isActive    Boolean   @default(true)
+  role        Role          @relation(fields: [roleId], references: [id])
+  orgId       String?
+  org         Organization? @relation(fields: [orgId], references: [id])
+  isActive    Boolean       @default(true)
   lastLoginAt DateTime?
   batches     Batch[]
   exams       Exam[]
   payments    Payment[]
   auditLogs   AuditLog[]
   expenses    Expense[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 }
 
 // ─── Academic Structure ──────────────────────────────────────────────────────
 
 model Class {
   id        Int       @id @default(autoincrement())
-  name      String    @unique
+  name      String
   order     Int       @default(0)
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   batches   Batch[]
   subjects  Subject[]
   students  Student[]
   exams     Exam[]
   createdAt DateTime  @default(now())
+
+  @@unique([name, orgId])
 }
 
 model Batch {
-  id        Int       @id @default(autoincrement())
+  id        Int          @id @default(autoincrement())
   name      String
   classId   Int
-  class     Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  class     Class        @relation(fields: [classId], references: [id], onDelete: Cascade)
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   teacherId String?
-  teacher   User?     @relation(fields: [teacherId], references: [id])
+  teacher   User?        @relation(fields: [teacherId], references: [id])
   room      String?
   days      String[]
   timeStart String?
   timeEnd   String?
   capacity  Int?
-  isActive  Boolean   @default(true)
+  isActive  Boolean      @default(true)
   students  Student[]
   exams     Exam[]
-  createdAt DateTime  @default(now())
+  createdAt DateTime     @default(now())
 
   @@unique([name, classId])
 }
 
 model Subject {
-  id        Int      @id @default(autoincrement())
+  id        Int          @id @default(autoincrement())
   name      String
   classId   Int
-  class     Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  class     Class        @relation(fields: [classId], references: [id], onDelete: Cascade)
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
 
   @@unique([name, classId])
 }
@@ -101,39 +137,47 @@ model Subject {
 // ─── Students & Guardians ────────────────────────────────────────────────────
 
 model Guardian {
-  id         String    @id @default(cuid())
+  id         String       @id @default(cuid())
   name       String
-  phone      String    @unique
+  phone      String
   relation   String
   profession String?
   altPhone   String?
   address    String?
+  orgId      String
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   students   Student[]
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@unique([phone, orgId])
 }
 
 model Student {
-  id            String    @id @default(cuid())
-  studentId     String    @unique
+  id            String       @id @default(cuid())
+  studentId     String
   name          String
   phone         String?
   photoUrl      String?
   classId       Int
-  class         Class     @relation(fields: [classId], references: [id])
+  class         Class        @relation(fields: [classId], references: [id])
   batchId       Int?
-  batch         Batch?    @relation(fields: [batchId], references: [id])
+  batch         Batch?       @relation(fields: [batchId], references: [id])
   guardianId    String?
-  guardian      Guardian? @relation(fields: [guardianId], references: [id])
+  guardian      Guardian?    @relation(fields: [guardianId], references: [id])
+  orgId         String
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   roll          String?
-  admissionDate DateTime  @default(now())
-  isActive      Boolean   @default(true)
+  admissionDate DateTime     @default(now())
+  isActive      Boolean      @default(true)
   notes         String?
   marks         Mark[]
   smsLogs       SmsLog[]
   studentFees   StudentFee[]
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@unique([studentId, orgId])
 }
 
 // ─── Examinations ────────────────────────────────────────────────────────────
@@ -152,33 +196,25 @@ enum ExamStatus {
   ARCHIVED
 }
 
-enum Grade {
-  APLUS
-  A
-  AMINUS
-  B
-  C
-  D
-  F
-}
-
 model Exam {
-  id          Int        @id @default(autoincrement())
+  id          Int          @id @default(autoincrement())
   title       String
   type        ExamType
   classId     Int
-  class       Class      @relation(fields: [classId], references: [id])
+  class       Class        @relation(fields: [classId], references: [id])
   batchId     Int?
-  batch       Batch?     @relation(fields: [batchId], references: [id])
+  batch       Batch?       @relation(fields: [batchId], references: [id])
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   examDate    DateTime
-  totalMarks  Int        @default(100)
-  status      ExamStatus @default(DRAFT)
+  totalMarks  Int          @default(100)
+  status      ExamStatus   @default(DRAFT)
   createdById String
-  createdBy   User       @relation(fields: [createdById], references: [id])
+  createdBy   User         @relation(fields: [createdById], references: [id])
   marks       Mark[]
   smsLogs     SmsLog[]
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 }
 
 model Mark {
@@ -217,32 +253,38 @@ enum FeeStatus {
 
 model FeeCategory {
   id          Int          @id @default(autoincrement())
-  name        String       @unique
+  name        String
   amount      Float
   isRecurring Boolean      @default(true)
   description String?
   isActive    Boolean      @default(true)
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   studentFees StudentFee[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+
+  @@unique([name, orgId])
 }
 
 model StudentFee {
-  id           Int         @id @default(autoincrement())
+  id           Int          @id @default(autoincrement())
   studentId    String
-  student      Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
   categoryId   Int
-  category     FeeCategory @relation(fields: [categoryId], references: [id])
+  category     FeeCategory  @relation(fields: [categoryId], references: [id])
+  orgId        String
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   amount       Float
   month        Int?
   year         Int?
   dueDate      DateTime?
-  status       FeeStatus   @default(PENDING)
-  discount     Float       @default(0)
+  status       FeeStatus    @default(PENDING)
+  discount     Float        @default(0)
   waiverReason String?
   payments     Payment[]
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 
   @@unique([studentId, categoryId, month, year])
 }
@@ -271,64 +313,78 @@ enum SmsStatus {
 }
 
 model SmsTemplate {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
+  id        Int          @id @default(autoincrement())
+  name      String
   body      String
   variables String[]
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  isActive  Boolean      @default(true)
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@unique([name, orgId])
 }
 
 model SmsLog {
-  id               Int        @id @default(autoincrement())
-  recipient        String
-  message          String
-  studentId        String?
-  student          Student?   @relation(fields: [studentId], references: [id])
-  examId           Int?
-  exam             Exam?      @relation(fields: [examId], references: [id])
-  status           SmsStatus  @default(QUEUED)
-  mimsmsMessageId  String?
-  sentAt           DateTime?
-  deliveredAt      DateTime?
-  failureReason    String?
-  createdAt        DateTime   @default(now())
+  id              Int          @id @default(autoincrement())
+  recipient       String
+  message         String
+  studentId       String?
+  student         Student?     @relation(fields: [studentId], references: [id])
+  examId          Int?
+  exam            Exam?        @relation(fields: [examId], references: [id])
+  orgId           String
+  org             Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  status          SmsStatus    @default(QUEUED)
+  mimsmsMessageId String?
+  sentAt          DateTime?
+  deliveredAt     DateTime?
+  failureReason   String?
+  createdAt       DateTime     @default(now())
 }
 
 // ─── Audit & Settings ─────────────────────────────────────────────────────────
 
 model AuditLog {
-  id         Int      @id @default(autoincrement())
+  id         Int          @id @default(autoincrement())
   userId     String
-  user       User     @relation(fields: [userId], references: [id])
+  user       User         @relation(fields: [userId], references: [id])
+  orgId      String
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   action     String
   entityType String
   entityId   String?
   detail     String?
   ip         String?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime     @default(now())
 }
 
 model SystemSetting {
-  key       String   @id
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  key       String
   value     String
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime     @updatedAt
+
+  @@id([orgId, key])
 }
 
 // ─── Expenses ─────────────────────────────────────────────────────────────────
 
 model Expense {
-  id          Int      @id @default(autoincrement())
+  id          Int          @id @default(autoincrement())
   title       String
   amount      Float
   category    String
   month       Int
   year        Int
-  date        DateTime @default(now())
+  date        DateTime     @default(now())
   notes       String?
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   createdById String
-  createdBy   User     @relation(fields: [createdById], references: [id])
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdBy   User         @relation(fields: [createdById], references: [id])
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 }
