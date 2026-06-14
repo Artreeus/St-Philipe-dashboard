@@ -1,12 +1,17 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { notFound } from "next/navigation"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { EditExamForm } from "./EditExamForm"
 
 export default async function EditExamPage({ params }: { params: Promise<{ id: string }> }) {
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
   const { id } = await params
-  const exam = await prisma.exam.findUnique({
-    where: { id: Number(id) },
+  const exam = await prisma.exam.findFirst({
+    where: { id: Number(id), orgId },
     include: {
       class: { select: { name: true } },
       batch: { select: { name: true } },

@@ -1,3 +1,5 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import Link from "next/link"
 import { PageHeader } from "@/components/ui/PageHeader"
@@ -14,6 +16,9 @@ interface SearchParams {
 }
 
 export default async function ExamsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
   const params = await searchParams
   const classId = params.classId ? Number(params.classId) : undefined
   const batchId = params.batchId ? Number(params.batchId) : undefined
@@ -22,7 +27,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
   const page = Math.max(1, Number(params.page ?? "1"))
   const limit = 20
 
-  const where: any = {}
+  const where: any = { orgId }
   if (classId) where.classId = classId
   if (batchId) where.batchId = batchId
   if (status) where.status = status
@@ -43,6 +48,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
     }),
     prisma.exam.count({ where }),
     prisma.class.findMany({
+      where: { orgId },
       orderBy: { order: "asc" },
       include: { batches: { where: { isActive: true }, select: { id: true, name: true } } },
     }),

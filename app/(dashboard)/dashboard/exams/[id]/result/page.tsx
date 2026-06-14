@@ -1,3 +1,5 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { notFound } from "next/navigation"
 import { PageHeader } from "@/components/ui/PageHeader"
@@ -5,11 +7,14 @@ import { Badge } from "@/components/ui/Badge"
 import { ResultClient } from "./ResultClient"
 
 export default async function ResultPage({ params }: { params: Promise<{ id: string }> }) {
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
   const { id } = await params
   const examId = Number(id)
 
-  const exam = await prisma.exam.findUnique({
-    where: { id: examId },
+  const exam = await prisma.exam.findFirst({
+    where: { id: examId, orgId },
     include: { class: true, batch: true },
   })
   if (!exam || exam.status === "DRAFT") notFound()
@@ -24,7 +29,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
     orderBy: [{ rank: "asc" }, { student: { name: "asc" } }],
   })
 
-  const smsTemplate = await prisma.smsTemplate.findFirst({ where: { name: "exam_result", isActive: true } })
+  const smsTemplate = await prisma.smsTemplate.findFirst({ where: { orgId, name: "exam_result", isActive: true } })
 
   const TYPE_LABELS: Record<string, string> = {
     WEEKLY: "Weekly", MONTHLY: "Monthly", MODEL_TEST: "Model Test",

@@ -1,3 +1,5 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import Link from "next/link"
 import { StudentTable } from "./StudentTable"
@@ -15,6 +17,9 @@ interface SearchParams {
 }
 
 export default async function StudentsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
   const params = await searchParams
   const search = params.search ?? ""
   const classId = params.classId ? Number(params.classId) : undefined
@@ -25,6 +30,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
 
   const where = {
     AND: [
+      { orgId },
       search ? {
         OR: [
           { name: { contains: search, mode: "insensitive" as const } },
@@ -52,6 +58,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     }),
     prisma.student.count({ where }),
     prisma.class.findMany({
+      where: { orgId },
       include: { batches: { where: { isActive: true }, select: { id: true, name: true } } },
       orderBy: { order: "asc" },
     }),

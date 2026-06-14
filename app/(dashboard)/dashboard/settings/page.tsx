@@ -1,3 +1,5 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { SettingsClient } from "./SettingsClient"
@@ -12,7 +14,10 @@ const DEFAULT_SETTINGS: Record<string, string> = {
 }
 
 export default async function SettingsPage() {
-  const rows = await prisma.systemSetting.findMany()
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
+  const rows = await prisma.systemSetting.findMany({ where: { orgId } })
   const settings: Record<string, string> = { ...DEFAULT_SETTINGS }
   for (const row of rows) settings[row.key] = row.value
 

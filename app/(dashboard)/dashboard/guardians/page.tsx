@@ -1,3 +1,5 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import Link from "next/link"
 import { PageHeader } from "@/components/ui/PageHeader"
@@ -13,6 +15,9 @@ const SORT_OPTIONS = [
 ]
 
 export default async function GuardiansPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
   const params = await searchParams
   const search = params.search ?? ""
   const page = Math.max(1, Number(params.page ?? "1"))
@@ -26,13 +31,14 @@ export default async function GuardiansPage({ searchParams }: { searchParams: Pr
 
   const where = search
     ? {
+        orgId,
         OR: [
           { name: { contains: search, mode: "insensitive" as const } },
           { phone: { contains: search } },
           { profession: { contains: search, mode: "insensitive" as const } },
         ],
       }
-    : {}
+    : { orgId }
 
   const [guardians, total] = await Promise.all([
     prisma.guardian.findMany({

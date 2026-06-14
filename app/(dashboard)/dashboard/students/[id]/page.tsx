@@ -1,3 +1,5 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { notFound } from "next/navigation"
 import Image from "next/image"
@@ -8,9 +10,12 @@ import { Button } from "@/components/ui/Button"
 import { Pencil, User, Phone, Calendar, BookOpen, Users, FileText } from "lucide-react"
 
 export default async function StudentProfilePage({ params }: { params: Promise<{ id: string }> }) {
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
   const { id } = await params
-  const student = await prisma.student.findUnique({
-    where: { id },
+  const student = await prisma.student.findFirst({
+    where: { id, orgId },
     include: {
       class: true,
       batch: true,

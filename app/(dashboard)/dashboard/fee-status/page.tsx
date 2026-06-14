@@ -1,3 +1,5 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { FeeStatusClient } from "./FeeStatusClient"
@@ -5,6 +7,9 @@ import { FeeStatusClient } from "./FeeStatusClient"
 interface SearchParams { classId?: string; batchId?: string; month?: string; year?: string }
 
 export default async function FeeStatusPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
   const params = await searchParams
   const classId = params.classId ? Number(params.classId) : undefined
   const batchId = params.batchId ? Number(params.batchId) : undefined
@@ -12,7 +17,7 @@ export default async function FeeStatusPage({ searchParams }: { searchParams: Pr
   const month = params.month ? Number(params.month) : now.getMonth() + 1
   const year = params.year ? Number(params.year) : now.getFullYear()
 
-  const studentWhere: any = { isActive: true }
+  const studentWhere: any = { orgId, isActive: true }
   if (classId) studentWhere.classId = classId
   if (batchId) studentWhere.batchId = batchId
 
@@ -23,7 +28,7 @@ export default async function FeeStatusPage({ searchParams }: { searchParams: Pr
       batch: { select: { id: true, name: true } },
       guardian: { select: { name: true, phone: true } },
       studentFees: {
-        where: { month, year, category: { isRecurring: true } },
+        where: { orgId, month, year, category: { isRecurring: true } },
         include: {
           category: { select: { name: true } },
           payments: { select: { amount: true } },
@@ -34,6 +39,7 @@ export default async function FeeStatusPage({ searchParams }: { searchParams: Pr
   })
 
   const classes = await prisma.class.findMany({
+    where: { orgId },
     orderBy: { order: "asc" },
     include: { batches: { where: { isActive: true }, select: { id: true, name: true } } },
   })

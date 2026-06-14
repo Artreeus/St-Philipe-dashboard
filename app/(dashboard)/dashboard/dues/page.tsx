@@ -1,3 +1,5 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { DuesClient } from "./DuesClient"
@@ -5,6 +7,9 @@ import { DuesClient } from "./DuesClient"
 interface SearchParams { classId?: string; batchId?: string; month?: string; year?: string }
 
 export default async function DuesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
   const params = await searchParams
   const now = new Date()
   const classId = params.classId ? Number(params.classId) : undefined
@@ -12,9 +17,9 @@ export default async function DuesPage({ searchParams }: { searchParams: Promise
   const month = params.month ? Number(params.month) : now.getMonth() + 1
   const year = params.year ? Number(params.year) : new Date().getFullYear()
 
-  const feeWhere: any = { status: { in: ["PENDING", "PARTIAL", "OVERDUE"] }, month, year }
+  const feeWhere: any = { orgId, status: { in: ["PENDING", "PARTIAL", "OVERDUE"] }, month, year }
 
-  const studentWhere: any = { isActive: true }
+  const studentWhere: any = { orgId, isActive: true }
   if (classId) studentWhere.classId = classId
   if (batchId) studentWhere.batchId = batchId
 
@@ -33,6 +38,7 @@ export default async function DuesPage({ searchParams }: { searchParams: Promise
   })
 
   const classes = await prisma.class.findMany({
+    where: { orgId },
     orderBy: { order: "asc" },
     include: { batches: { where: { isActive: true }, select: { id: true, name: true } } },
   })
@@ -53,7 +59,7 @@ export default async function DuesPage({ searchParams }: { searchParams: Promise
 
   const totalDue = dueStudents.reduce((s, d) => s + d.totalDue, 0)
 
-  const smsTemplate = await prisma.smsTemplate.findFirst({ where: { name: "due_reminder", isActive: true } })
+  const smsTemplate = await prisma.smsTemplate.findFirst({ where: { orgId, name: "due_reminder", isActive: true } })
 
   return (
     <div>

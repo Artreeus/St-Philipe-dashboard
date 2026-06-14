@@ -1,9 +1,14 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { TemplatesClient } from "./TemplatesClient"
 
 export default async function SmsTemplatesPage() {
-  const templates = await prisma.smsTemplate.findMany({ orderBy: { name: "asc" } })
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
+  const templates = await prisma.smsTemplate.findMany({ where: { orgId }, orderBy: { name: "asc" } })
   return (
     <div>
       <PageHeader

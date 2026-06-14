@@ -1,18 +1,23 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { notFound } from "next/navigation"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { StudentForm } from "@/components/students/StudentForm"
 
 export default async function EditStudentPage({ params }: { params: Promise<{ id: string }> }) {
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
   const { id } = await params
   const [student, classes] = await Promise.all([
-    prisma.student.findUnique({
-      where: { id },
+    prisma.student.findFirst({
+      where: { id, orgId },
       include: {
         guardian: true,
       },
     }),
-    prisma.class.findMany({ orderBy: { order: "asc" }, select: { id: true, name: true } }),
+    prisma.class.findMany({ where: { orgId }, orderBy: { order: "asc" }, select: { id: true, name: true } }),
   ])
 
   if (!student) notFound()

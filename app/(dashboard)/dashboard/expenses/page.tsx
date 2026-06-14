@@ -1,3 +1,5 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { ExpensesClient } from "./ExpensesClient"
@@ -5,13 +7,16 @@ import { ExpensesClient } from "./ExpensesClient"
 interface SearchParams { month?: string; year?: string }
 
 export default async function ExpensesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
   const params = await searchParams
   const now = new Date()
   const month = params.month ? Number(params.month) : now.getMonth() + 1
   const year  = params.year  ? Number(params.year)  : now.getFullYear()
 
   const expenses = await prisma.expense.findMany({
-    where: { month, year },
+    where: { orgId, month, year },
     include: { createdBy: { select: { name: true } } },
     orderBy: { date: "desc" },
   })
