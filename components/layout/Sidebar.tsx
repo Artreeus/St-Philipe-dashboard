@@ -136,15 +136,13 @@ export function Sidebar({ role }: SidebarProps) {
     <aside className="w-64 flex-shrink-0 bg-[#1A2E6B] flex flex-col h-screen">
       {/* Logo */}
       <div className="px-4 py-5 flex items-center gap-3 border-b border-white/10">
-        <div className="w-10 h-10 rounded-full bg-white p-0.5 flex-shrink-0">
-          <Image
-            src="/St-philipes-main-logo.png"
-            alt="St. Philipe"
-            width={36}
-            height={36}
-            className="rounded-full object-contain"
-          />
-        </div>
+        <Image
+          src="/St-philipes-main-logo.png"
+          alt="St. Philipe"
+          width={56}
+          height={56}
+          className="w-14 h-14 object-contain flex-shrink-0"
+        />
         <div className="overflow-hidden">
           <p className="text-white text-sm font-bold leading-tight truncate">
             St. Philipe Academic
