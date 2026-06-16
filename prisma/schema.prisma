@@ -182,6 +182,7 @@ model Student {
   admissionDate DateTime     @default(now())
   isActive      Boolean      @default(true)
   notes         String?
+  enrollmentSmsAt DateTime?
   marks         Mark[]
   smsLogs       SmsLog[]
   studentFees   StudentFee[]
