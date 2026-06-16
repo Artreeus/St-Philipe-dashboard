@@ -27,6 +27,12 @@ export function StudentFilters({ classes, currentClassId, currentBatchId, curren
 
   const selectedClass = classes.find(c => c.id === currentClassId)
 
+  // When a class is chosen, show only its batches; otherwise show every batch
+  // across all classes, labelled with the class name to disambiguate.
+  const batchOptions = selectedClass
+    ? selectedClass.batches.map(b => ({ id: b.id, label: b.name }))
+    : classes.flatMap(c => c.batches.map(b => ({ id: b.id, label: `${c.name} – ${b.name}` })))
+
   const selectCls = [
     "pl-3 pr-9 py-2.5 text-sm rounded-lg border border-gray-300 bg-white text-gray-900 font-medium",
     "appearance-none cursor-pointer transition-all",
@@ -64,11 +70,11 @@ export function StudentFilters({ classes, currentClassId, currentBatchId, curren
         </div>
 
         {/* Batch */}
-        {selectedClass && selectedClass.batches.length > 0 && (
+        {batchOptions.length > 0 && (
           <div className="relative">
             <select value={currentBatchId ?? ""} onChange={e => update("batchId", e.target.value)} className={selectCls}>
               <option value="">All Batches</option>
-              {selectedClass.batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+              {batchOptions.map(b => <option key={b.id} value={b.id}>{b.label}</option>)}
             </select>
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5">
               <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
