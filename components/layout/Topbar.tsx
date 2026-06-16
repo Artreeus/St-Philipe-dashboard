@@ -1,6 +1,6 @@
 "use client"
 import { signOut } from "next-auth/react"
-import { LogOut } from "lucide-react"
+import { LogOut, Menu } from "lucide-react"
 import type { RoleName } from "@prisma/client"
 
 const ROLE_LABELS: Record<RoleName, string> = {
@@ -37,14 +37,21 @@ interface TopbarProps {
   userName: string
   userEmail: string
   role: RoleName
+  onMenuClick?: () => void
 }
 
-export function Topbar({ userName, userEmail, role }: TopbarProps) {
+export function Topbar({ userName, userEmail, role, onMenuClick }: TopbarProps) {
   const initial = userName.charAt(0).toUpperCase()
 
   return (
-    <header className="h-14 bg-gray-50 border-b border-gray-200 flex items-center justify-between px-6 flex-shrink-0">
-      <div />
+    <header className="h-14 bg-gray-50 border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 flex-shrink-0">
+      <button
+        onClick={onMenuClick}
+        className="lg:hidden text-gray-600 hover:text-[#1A2E6B] p-1.5 -ml-1.5 rounded-lg hover:bg-gray-200/60 transition-colors"
+        aria-label="Open menu"
+      >
+        <Menu className="w-5 h-5" />
+      </button>
 
       <div className="flex items-center gap-3">
         {/* Role badge */}

@@ -2,9 +2,7 @@ import { redirect } from "next/navigation"
 import { cookies } from "next/headers"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { Sidebar } from "@/components/layout/Sidebar"
-import { Topbar } from "@/components/layout/Topbar"
-import { OrgContextBanner } from "@/components/layout/OrgContextBanner"
+import { DashboardChrome } from "@/components/layout/DashboardChrome"
 import type { RoleName } from "@prisma/client"
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -33,15 +31,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      <Sidebar role={role} />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Topbar userName={name} userEmail={email} role={role} />
-        {activeOrgName && <OrgContextBanner orgName={activeOrgName} exitRedirect={exitRedirect} />}
-        <main className="flex-1 overflow-y-auto p-6 lg:p-8 bg-background">
-          {children}
-        </main>
-      </div>
-    </div>
+    <DashboardChrome
+      role={role}
+      name={name}
+      email={email}
+      activeOrgName={activeOrgName}
+      exitRedirect={exitRedirect}
+    >
+      {children}
+    </DashboardChrome>
   )
 }

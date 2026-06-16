@@ -20,6 +20,7 @@ import {
   Bell,
   CreditCard,
   Receipt,
+  X,
 } from "lucide-react"
 import type { RoleName } from "@prisma/client"
 
@@ -125,15 +126,24 @@ const NAV_ITEMS: NavItem[] = [
 
 interface SidebarProps {
   role: RoleName
+  open?: boolean
+  onClose?: () => void
 }
 
-export function Sidebar({ role }: SidebarProps) {
+export function Sidebar({ role, open = false, onClose }: SidebarProps) {
   const pathname = usePathname()
 
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(role))
 
   return (
-    <aside className="w-64 flex-shrink-0 bg-[#1A2E6B] flex flex-col h-screen">
+    <aside
+      className={cn(
+        "w-64 flex-shrink-0 bg-[#1A2E6B] flex flex-col h-screen z-50",
+        "fixed inset-y-0 left-0 transform transition-transform duration-300 ease-in-out",
+        "lg:static lg:translate-x-0",
+        open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+      )}
+    >
       {/* Logo */}
       <div className="px-4 py-5 flex items-center gap-3 border-b border-white/10">
         <Image
@@ -149,6 +159,13 @@ export function Sidebar({ role }: SidebarProps) {
           </p>
           <p className="text-[#3DB8E8] text-xs truncate">Management System</p>
         </div>
+        <button
+          onClick={onClose}
+          className="lg:hidden ml-auto text-white/70 hover:text-white p-1 -mr-1"
+          aria-label="Close menu"
+        >
+          <X className="w-5 h-5" />
+        </button>
       </div>
 
       {/* Nav */}
@@ -164,6 +181,7 @@ export function Sidebar({ role }: SidebarProps) {
             <Link
               key={item.href}
               href={item.href}
+              onClick={onClose}
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg mb-0.5 text-sm transition-all",
                 isActive
