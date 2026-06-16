@@ -53,7 +53,7 @@ export function Topbar({ userName, userEmail, role, onMenuClick }: TopbarProps) 
         <Menu className="w-5 h-5" />
       </button>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 ml-auto">
         {/* Role badge */}
         <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${ROLE_COLORS[role]}`}>
           {ROLE_LABELS[role]}
