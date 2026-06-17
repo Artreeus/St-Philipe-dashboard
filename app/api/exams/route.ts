@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
       where,
       include: {
         class: { select: { id: true, name: true } },
-        batch: { select: { id: true, name: true } },
+        batch: { select: { id: true, name: true, teacher: { select: { name: true, phone: true } } } },
         createdBy: { select: { name: true } },
         _count: { select: { marks: true } },
       },

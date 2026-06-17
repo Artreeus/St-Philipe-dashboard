@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
   if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
 
   const body = await req.json()
-  const { name, email, password, roleId } = body
+  const { name, email, password, roleId, phone } = body
   if (!name || !email || !password || !roleId) {
     return NextResponse.json({ error: "name, email, password, roleId required" }, { status: 400 })
   }
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
 
   const hashed = await bcrypt.hash(password, 12)
   const user = await prisma.user.create({
-    data: { name, email, password: hashed, roleId: Number(roleId), orgId },
+    data: { name, email, password: hashed, roleId: Number(roleId), orgId, phone: phone || null },
     include: { role: { select: { id: true, name: true } } },
   })
 

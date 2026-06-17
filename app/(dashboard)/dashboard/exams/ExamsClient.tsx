@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Badge } from "@/components/ui/Badge"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { Button } from "@/components/ui/Button"
-import { ClipboardList, Eye, Pencil, Send, Archive, Trash2, ChevronLeft, ChevronRight, CheckCircle } from "lucide-react"
+import { ClipboardList, Eye, Pencil, Send, Archive, Trash2, ChevronLeft, ChevronRight, CheckCircle, BellRing } from "lucide-react"
 
 interface Exam {
   id: number
@@ -14,8 +14,9 @@ interface Exam {
   status: string
   examDate: string
   totalMarks: number
+  reminderSmsAt: string | null
   class: { id: number; name: string }
-  batch: { id: number; name: string } | null
+  batch: { id: number; name: string; teacher: { name: string; phone: string | null } | null } | null
   createdBy: { name: string }
   _count: { marks: number }
 }
@@ -89,6 +90,17 @@ export function ExamsClient({ exams, total, page, pages, classes, currentClassId
     router.refresh()
   }
 
+  async function remind(exam: Exam) {
+    const teacher = exam.batch?.teacher
+    if (!confirm(`Send an exam reminder SMS to ${teacher?.name ?? "the batch teacher"} (${teacher?.phone ?? "no phone"})?`)) return
+    setActing(exam.id)
+    const res = await fetch(`/api/exams/${exam.id}/remind`, { method: "POST" })
+    const data = await res.json().catch(() => ({}))
+    setActing(null)
+    if (!res.ok) { alert(data.error ?? "Failed to send reminder"); return }
+    router.refresh()
+  }
+
   const selectedClass = classes.find(c => c.id === currentClassId)
 
   const selCls = "pl-3 pr-9 py-2.5 text-sm rounded-lg border border-gray-300 bg-white text-gray-900 font-medium appearance-none cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-[#3DB8E8]/40 focus:border-[#3DB8E8] hover:border-gray-400"
@@ -155,6 +167,15 @@ export function ExamsClient({ exams, total, page, pages, classes, currentClassId
                         <Link href={`/dashboard/exams/${exam.id}`} className="p-1.5 text-gray-400 hover:text-[#1A2E6B] rounded hover:bg-gray-100" title="View / Enter Marks">
                           <Eye className="w-3.5 h-3.5" />
                         </Link>
+                        {(exam.status === "DRAFT" || exam.status === "PUBLISHED") && exam.batch?.teacher?.phone && (
+                          <button onClick={() => remind(exam)} disabled={acting === exam.id}
+                            className={`p-1.5 rounded hover:bg-gray-100 ${exam.reminderSmsAt ? "text-green-500" : "text-gray-400 hover:text-[#C8922A]"}`}
+                            title={exam.reminderSmsAt
+                              ? `Teacher reminder sent ${new Date(exam.reminderSmsAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })} — click to resend`
+                              : `Send reminder to ${exam.batch.teacher.name}`}>
+                            <BellRing className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         {exam.status === "DRAFT" && (
                           <>
                             <Link href={`/dashboard/exams/${exam.id}/edit`} className="p-1.5 text-gray-400 hover:text-[#1A2E6B] rounded hover:bg-gray-100" title="Edit">
@@ -174,6 +195,9 @@ export function ExamsClient({ exams, total, page, pages, classes, currentClassId
                           <>
                             <Link href={`/dashboard/exams/${exam.id}/result`} className="p-1.5 text-gray-400 hover:text-[#C8922A] rounded hover:bg-gray-100" title="View Results">
                               <ClipboardList className="w-3.5 h-3.5" />
+                            </Link>
+                            <Link href={`/dashboard/exams/${exam.id}`} className="p-1.5 text-gray-400 hover:text-[#1A2E6B] rounded hover:bg-gray-100" title="Edit Marks">
+                              <Pencil className="w-3.5 h-3.5" />
                             </Link>
                             <Link href={`/dashboard/exams/${exam.id}/result`} className="p-1.5 text-gray-400 hover:text-[#3DB8E8] rounded hover:bg-gray-100" title="Send Result SMS">
                               <Send className="w-3.5 h-3.5" />

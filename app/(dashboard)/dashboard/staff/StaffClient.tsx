@@ -11,6 +11,7 @@ interface User {
   id: string
   name: string
   email: string
+  phone?: string | null
   isActive: boolean
   isExtra: boolean
   lastLoginAt: string | null
@@ -43,6 +44,7 @@ export function StaffClient({
   const [showCreate, setShowCreate] = useState(false)
   const [newName, setNewName] = useState("")
   const [newEmail, setNewEmail] = useState("")
+  const [newPhone, setNewPhone] = useState("")
   const [newPassword, setNewPassword] = useState("")
   const [newRoleId, setNewRoleId] = useState<number>(roles[0]?.id ?? 0)
   const [createError, setCreateError] = useState("")
@@ -51,6 +53,7 @@ export function StaffClient({
   // Edit modal
   const [editUser, setEditUser] = useState<User | null>(null)
   const [editName, setEditName] = useState("")
+  const [editPhone, setEditPhone] = useState("")
   const [editRoleId, setEditRoleId] = useState<number>(0)
   const [editActive, setEditActive] = useState(true)
   const [editError, setEditError] = useState("")
@@ -108,13 +111,13 @@ export function StaffClient({
     const res = await fetch("/api/users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: newName, email: newEmail, password: newPassword, roleId: newRoleId }),
+      body: JSON.stringify({ name: newName, email: newEmail, phone: newPhone, password: newPassword, roleId: newRoleId }),
     })
     const data = await res.json()
     setCreating(false)
     if (!res.ok) { setCreateError(data.error ?? "Failed"); return }
     setUsers(prev => [data, ...prev])
-    setShowCreate(false); setNewName(""); setNewEmail(""); setNewPassword("")
+    setShowCreate(false); setNewName(""); setNewEmail(""); setNewPhone(""); setNewPassword("")
   }
 
   async function saveEdit() {
@@ -123,7 +126,7 @@ export function StaffClient({
     const res = await fetch(`/api/users/${editUser.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: editName, roleId: editRoleId, isActive: editActive }),
+      body: JSON.stringify({ name: editName, phone: editPhone, roleId: editRoleId, isActive: editActive }),
     })
     const data = await res.json()
     setEditing(false)
@@ -181,6 +184,7 @@ export function StaffClient({
             <tr className="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wide">
               <th className="text-left px-4 py-3">Name</th>
               <th className="text-left px-4 py-3">Email</th>
+              <th className="text-left px-4 py-3">Phone</th>
               <th className="text-left px-4 py-3">Role</th>
               <th className="text-left px-4 py-3">Last Login</th>
               <th className="text-left px-4 py-3">Status</th>
@@ -214,6 +218,7 @@ export function StaffClient({
                   </div>
                 </td>
                 <td className="px-4 py-3 text-gray-500">{user.email}</td>
+                <td className="px-4 py-3 text-gray-500">{user.phone || <span className="text-gray-300">—</span>}</td>
                 <td className="px-4 py-3">
                   <Badge variant={ROLE_COLORS[user.role.name] as any}>
                     {user.role.name.replace("_", " ")}
@@ -246,7 +251,7 @@ export function StaffClient({
                       user.id !== currentUserId && (
                         <>
                           <button
-                            onClick={() => { setEditUser(user); setEditName(user.name); setEditRoleId(user.role.id); setEditActive(user.isActive); setEditError("") }}
+                            onClick={() => { setEditUser(user); setEditName(user.name); setEditPhone(user.phone ?? ""); setEditRoleId(user.role.id); setEditActive(user.isActive); setEditError("") }}
                             className="p-1.5 text-gray-400 hover:text-[#1A2E6B] rounded hover:bg-gray-100" title="Edit">
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -282,6 +287,7 @@ export function StaffClient({
         <div className="space-y-4">
           <Input label="Full Name" value={newName} onChange={e => setNewName(e.target.value)} required />
           <Input label="Email" type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} required />
+          <Input label="Phone" value={newPhone} onChange={e => setNewPhone(e.target.value)} placeholder="e.g. 01712345678" helpText="Used for exam reminder SMS (teachers)" />
           <Input label="Password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} required helpText="Minimum 6 characters" />
           <Select label="Role" value={newRoleId} onChange={e => setNewRoleId(Number(e.target.value))}
             options={roles.map(r => ({ value: r.id, label: r.name.replace("_", " ") }))} />
@@ -297,6 +303,7 @@ export function StaffClient({
       <Modal open={!!editUser} onClose={() => setEditUser(null)} title="Edit Staff Member">
         <div className="space-y-4">
           <Input label="Full Name" value={editName} onChange={e => setEditName(e.target.value)} required />
+          <Input label="Phone" value={editPhone} onChange={e => setEditPhone(e.target.value)} placeholder="e.g. 01712345678" helpText="Used for exam reminder SMS (teachers)" />
           <Select label="Role" value={editRoleId} onChange={e => setEditRoleId(Number(e.target.value))}
             options={roles.map(r => ({ value: r.id, label: r.name.replace("_", " ") }))} />
           <div className="flex items-center gap-2">

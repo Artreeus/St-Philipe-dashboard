@@ -81,7 +81,7 @@ async function main() {
   const userData = [
     { name: "Super Admin",   email: "admin@stphilipe.com",    role: "SUPER_ADMIN"  as RoleName, orgId: null },
     { name: "Md. Karim",     email: "manager@stphilipe.com",  role: "ADMIN"        as RoleName, orgId: defaultOrg.id },
-    { name: "Rina Akter",    email: "teacher@stphilipe.com",  role: "TEACHER"      as RoleName, orgId: defaultOrg.id },
+    { name: "Rina Akter",    email: "teacher@stphilipe.com",  role: "TEACHER"      as RoleName, orgId: defaultOrg.id, phone: "01700000000" },
     { name: "Farhan Ahmed",  email: "accounts@stphilipe.com", role: "ACCOUNTANT"   as RoleName, orgId: defaultOrg.id },
     { name: "Sadia Islam",   email: "front@stphilipe.com",    role: "RECEPTIONIST" as RoleName, orgId: defaultOrg.id },
     { name: "Jahir Hossain", email: "sms@stphilipe.com",      role: "SMS_MANAGER"  as RoleName, orgId: defaultOrg.id },
@@ -92,7 +92,7 @@ async function main() {
     await prisma.user.upsert({
       where: { email: u.email },
       update: {},
-      create: { name: u.name, email: u.email, password: pw, roleId: role.id, isActive: true, orgId: u.orgId },
+      create: { name: u.name, email: u.email, password: pw, roleId: role.id, isActive: true, orgId: u.orgId, phone: (u as any).phone ?? null },
     })
   }
   console.log("✓ Users")
@@ -220,6 +220,11 @@ async function main() {
       name: "exam_reminder",
       body: "Dear {guardian_name}, reminder: {student_name}'s {exam_title} is on {exam_date}. Total marks: {total_marks}. - St. Philipe Academic",
       variables: ["guardian_name", "student_name", "exam_title", "exam_date", "total_marks"],
+    },
+    {
+      name: "exam_teacher_reminder",
+      body: "Reminder: {exam_title} ({exam_type}) for {class_name}{batch_name} is on {exam_date}. Total marks: {total_marks}. - St. Philipe Academic",
+      variables: ["teacher_name", "exam_title", "exam_type", "class_name", "batch_name", "exam_date", "total_marks"],
     },
   ]
   for (const t of templates) {

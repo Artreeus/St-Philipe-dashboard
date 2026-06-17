@@ -16,6 +16,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
       name: body.name,
       roleId: body.roleId ? Number(body.roleId) : undefined,
       isActive: body.isActive,
+      phone: body.phone !== undefined ? (body.phone || null) : undefined,
     },
     include: { role: { select: { id: true, name: true } } },
   })
