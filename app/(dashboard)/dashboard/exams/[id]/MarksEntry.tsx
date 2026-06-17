@@ -3,7 +3,7 @@ import { useState, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { Button } from "@/components/ui/Button"
-import { Save, CheckCircle } from "lucide-react"
+import { Save, CheckCircle, Info } from "lucide-react"
 
 interface MarkRow {
   id: number
@@ -18,11 +18,13 @@ interface MarkRow {
 interface Props {
   examId: number
   totalMarks: number
+  status: "DRAFT" | "PUBLISHED"
   marks: MarkRow[]
 }
 
-export function MarksEntry({ examId, totalMarks, marks: initialMarks }: Props) {
+export function MarksEntry({ examId, totalMarks, status, marks: initialMarks }: Props) {
   const router = useRouter()
+  const isPublished = status === "PUBLISHED"
   const [rows, setRows] = useState(initialMarks)
   const [saving, setSaving] = useState(false)
   const [publishing, setPublishing] = useState(false)
@@ -48,9 +50,13 @@ export function MarksEntry({ examId, totalMarks, marks: initialMarks }: Props) {
       }))),
     })
     if (!silent) { setSaving(false); setSaved(true) }
+    // Published exams re-rank on the server with each save — refresh so ranks stay visible.
+    if (isPublished) router.refresh()
   }
 
   function scheduleAutoSave() {
+    // Auto-save only while drafting. On a published exam, saving re-ranks, so make it explicit.
+    if (isPublished) return
     if (debounceRef.current) clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => saveAll(true), 1500)
   }
@@ -71,6 +77,13 @@ export function MarksEntry({ examId, totalMarks, marks: initialMarks }: Props) {
 
   return (
     <div className="space-y-4">
+      {isPublished && (
+        <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
+          <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />
+          <span>You are editing a <span className="font-semibold">published</span> exam. Saving will overwrite the marks and automatically recalculate ranks.</span>
+        </div>
+      )}
+
       {/* Summary bar */}
       <div className="flex items-center justify-between bg-white border border-gray-200 rounded-xl px-4 py-3">
         <div className="flex gap-6 text-sm">
@@ -80,12 +93,25 @@ export function MarksEntry({ examId, totalMarks, marks: initialMarks }: Props) {
           <span><span className="font-semibold text-yellow-500">{remaining}</span> <span className="text-gray-400">remaining</span></span>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={() => saveAll()} loading={saving}>
-            <Save className="w-3.5 h-3.5" /> {saved ? "Saved" : "Save All"}
-          </Button>
-          <Button size="sm" onClick={publish} loading={publishing}>
-            <CheckCircle className="w-3.5 h-3.5" /> Publish
-          </Button>
+          {isPublished ? (
+            <>
+              <Button size="sm" onClick={() => saveAll()} loading={saving}>
+                <Save className="w-3.5 h-3.5" /> {saved ? "Saved & Re-ranked" : "Save & Re-rank"}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => router.push(`/dashboard/exams/${examId}/result`)}>
+                <CheckCircle className="w-3.5 h-3.5" /> View Results
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button size="sm" variant="outline" onClick={() => saveAll()} loading={saving}>
+                <Save className="w-3.5 h-3.5" /> {saved ? "Saved" : "Save All"}
+              </Button>
+              <Button size="sm" onClick={publish} loading={publishing}>
+                <CheckCircle className="w-3.5 h-3.5" /> Publish
+              </Button>
+            </>
+          )}
         </div>
       </div>
 

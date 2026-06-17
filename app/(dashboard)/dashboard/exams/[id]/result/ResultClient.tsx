@@ -5,7 +5,8 @@ import Image from "next/image"
 import { Button } from "@/components/ui/Button"
 import { Badge } from "@/components/ui/Badge"
 import { Modal } from "@/components/ui/Modal"
-import { Send, Download, MessageSquare } from "lucide-react"
+import Link from "next/link"
+import { Send, Download, MessageSquare, Pencil } from "lucide-react"
 
 interface MarkRow {
   id: number
@@ -96,9 +97,16 @@ export function ResultClient({ examId, totalMarks, status, marks, examTitle, sms
       {/* Actions */}
       <div className="flex items-center gap-2 flex-wrap">
         {status === "PUBLISHED" && (
-          <Button size="sm" onClick={() => setShowSmsModal(true)} loading={sending}>
-            <Send className="w-3.5 h-3.5" /> Send Result SMS
-          </Button>
+          <>
+            <Button size="sm" onClick={() => setShowSmsModal(true)} loading={sending}>
+              <Send className="w-3.5 h-3.5" /> Send Result SMS
+            </Button>
+            <Link href={`/dashboard/exams/${examId}`}>
+              <Button size="sm" variant="outline">
+                <Pencil className="w-3.5 h-3.5" /> Edit Marks
+              </Button>
+            </Link>
+          </>
         )}
         <Button size="sm" variant="outline" onClick={exportCsv}>
           <Download className="w-3.5 h-3.5" /> Export CSV

@@ -22,7 +22,8 @@ export default async function ExamMarksPage({ params }: { params: Promise<{ id: 
   })
   if (!exam) notFound()
 
-  if (exam.status !== "DRAFT") {
+  // Drafts and published exams are editable here; archived exams are read-only.
+  if (exam.status === "ARCHIVED") {
     redirect(`/dashboard/exams/${examId}/result`)
   }
 
@@ -49,11 +50,12 @@ export default async function ExamMarksPage({ params }: { params: Promise<{ id: 
           { label: "Exams", href: "/dashboard/exams" },
           { label: exam.title },
         ]}
-        action={<Badge variant="inactive">Draft</Badge>}
+        action={<Badge variant={exam.status === "PUBLISHED" ? "active" : "inactive"}>{exam.status === "PUBLISHED" ? "Published" : "Draft"}</Badge>}
       />
       <MarksEntry
         examId={examId}
         totalMarks={exam.totalMarks}
+        status={exam.status as "DRAFT" | "PUBLISHED"}
         marks={marks as any}
       />
     </div>

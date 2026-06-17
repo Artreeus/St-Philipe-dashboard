@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { getOrgId } from "@/lib/org"
+import { recomputeRanks } from "@/lib/grading"
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -70,5 +71,11 @@ export async function PUT(req: NextRequest, { params }: Params) {
   })
 
   await prisma.$transaction(ops)
-  return NextResponse.json({ ok: true })
+
+  // On a published exam, rewriting marks must keep ranks in sync.
+  if (exam.status === "PUBLISHED") {
+    await recomputeRanks(Number(id))
+  }
+
+  return NextResponse.json({ ok: true, reranked: exam.status === "PUBLISHED" })
 }
