@@ -29,12 +29,13 @@ export function NewExamForm({ classes }: { classes: Class[] }) {
 
   const selectedClass = classes.find(c => c.id === classId)
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  const [pending, setPending] = useState<"draft" | "marks" | null>(null)
+
+  async function submit(goToMarks: boolean) {
     if (!title.trim()) { setError("Title is required"); return }
     if (!classId) { setError("Class is required"); return }
 
-    setLoading(true); setError("")
+    setLoading(true); setError(""); setPending(goToMarks ? "marks" : "draft")
 
     const res = await fetch("/api/exams", {
       method: "POST",
@@ -43,15 +44,16 @@ export function NewExamForm({ classes }: { classes: Class[] }) {
     })
 
     const data = await res.json()
-    setLoading(false)
 
-    if (!res.ok) { setError(data.error ?? "Failed to create exam"); return }
-    router.push(`/dashboard/exams/${data.id}`)
+    if (!res.ok) { setLoading(false); setPending(null); setError(data.error ?? "Failed to create exam"); return }
+
+    // Exams are always created as DRAFT; the choice is only where to go next.
+    router.push(goToMarks ? `/dashboard/exams/${data.id}` : "/dashboard/exams")
     router.refresh()
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-xl space-y-6">
+    <form onSubmit={e => { e.preventDefault(); submit(true) }} className="max-w-xl space-y-6">
       <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
         <h3 className="text-sm font-semibold text-[#1A2E6B] border-b pb-2">Exam Details</h3>
 
@@ -91,10 +93,16 @@ export function NewExamForm({ classes }: { classes: Class[] }) {
 
       {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{error}</p>}
 
-      <div className="flex gap-3">
-        <Button type="submit" loading={loading}>Create Exam</Button>
-        <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" loading={pending === "marks"} disabled={loading}>Save &amp; Enter Marks</Button>
+        <Button type="button" variant="secondary" loading={pending === "draft"} disabled={loading} onClick={() => submit(false)}>
+          Save as Draft
+        </Button>
+        <Button type="button" variant="outline" disabled={loading} onClick={() => router.back()}>Cancel</Button>
       </div>
+      <p className="text-xs text-gray-400 -mt-3">
+        Both options create the exam as a <span className="font-medium">Draft</span>. “Save as Draft” returns to the exam list; “Save &amp; Enter Marks” opens the marks sheet.
+      </p>
     </form>
   )
 }
