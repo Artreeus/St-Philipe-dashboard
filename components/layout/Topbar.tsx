@@ -44,7 +44,7 @@ export function Topbar({ userName, userEmail, role, onMenuClick }: TopbarProps) 
   const initial = userName.charAt(0).toUpperCase()
 
   return (
-    <header className="h-14 bg-gray-50 border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 flex-shrink-0">
+    <header className="h-14 bg-white border-b border-[#E2EAF4] flex items-center justify-between px-4 sm:px-6 flex-shrink-0">
       <button
         onClick={onMenuClick}
         className="lg:hidden text-gray-600 hover:text-[#1A2E6B] p-1.5 -ml-1.5 rounded-lg hover:bg-gray-200/60 transition-colors"

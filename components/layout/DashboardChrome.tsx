@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Sidebar } from "./Sidebar"
 import { Topbar } from "./Topbar"
 import { OrgContextBanner } from "./OrgContextBanner"
@@ -16,12 +16,33 @@ interface Props {
 
 export function DashboardChrome({ role, name, email, activeOrgName, exitRedirect, children }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+
+  // Restore from localStorage after hydration (avoids SSR mismatch)
+  useEffect(() => {
+    const stored = localStorage.getItem("sidebar-collapsed")
+    if (stored !== null) setCollapsed(stored === "true")
+  }, [])
+
+  function toggleCollapsed() {
+    setCollapsed(prev => {
+      const next = !prev
+      localStorage.setItem("sidebar-collapsed", String(next))
+      return next
+    })
+  }
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <Sidebar role={role} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar
+        role={role}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        collapsed={collapsed}
+        onToggle={toggleCollapsed}
+      />
 
-      {/* Backdrop (mobile only) */}
+      {/* Mobile backdrop */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/40 lg:hidden"
