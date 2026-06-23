@@ -23,5 +23,5 @@ export async function POST(_req: NextRequest, { params }: Params) {
   const outcome = await sendExamTeacherReminder(examId)
   if (!outcome.ok) return NextResponse.json({ error: outcome.reason }, { status: 400 })
 
-  return NextResponse.json({ ok: true, recipient: outcome.recipient })
+  return NextResponse.json({ ok: true, recipients: outcome.recipients })
 }
