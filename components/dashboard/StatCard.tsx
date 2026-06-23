@@ -21,16 +21,16 @@ export function StatCard({ title, value, subtitle, icon: Icon, color = "primary"
   const c = COLOR_MAP[color]
   return (
     <div className={cn(
-      "bg-white rounded-xl border border-gray-200 border-l-4 p-5 flex items-start gap-4 shadow-sm",
-      "bg-gradient-to-br to-white",
+      "bg-white rounded-xl border border-[#E2EAF4] border-l-4 p-5 flex items-start gap-4",
+      "bg-gradient-to-br to-white shadow-[0_1px_4px_rgba(26,46,107,0.06)]",
       c.border, c.grad
     )}>
-      <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm", c.bg)}>
+      <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0", c.bg)}>
         <Icon className={cn("w-5 h-5", c.icon)} />
       </div>
       <div className="min-w-0">
-        <p className="text-xs text-gray-500 font-semibold uppercase tracking-wider truncate">{title}</p>
-        <p className="text-3xl font-bold text-gray-900 mt-0.5 leading-none">{value}</p>
+        <p className="text-[11px] text-gray-400 font-semibold uppercase tracking-widest truncate">{title}</p>
+        <p className="text-3xl font-bold text-[#1A2E6B] mt-0.5 leading-none tracking-tight">{value}</p>
         {subtitle && <p className="text-xs text-gray-400 mt-1 truncate">{subtitle}</p>}
       </div>
     </div>
