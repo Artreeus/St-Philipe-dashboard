@@ -9,11 +9,11 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS = {
-  primary:     "bg-[#1A2E6B] text-white hover:bg-[#243d8f] border-transparent",
-  secondary:   "bg-[#3DB8E8] text-white hover:bg-[#2da8d8] border-transparent",
-  outline:     "bg-white text-[#1A2E6B] border-[#1A2E6B]/30 hover:bg-[#1A2E6B]/5",
-  ghost:       "bg-transparent text-gray-600 border-transparent hover:bg-gray-100",
-  destructive: "bg-red-600 text-white hover:bg-red-700 border-transparent",
+  primary:     "bg-[#C8922A] text-white hover:bg-[#b07e24] border-transparent shadow-sm",
+  secondary:   "bg-[#3DB8E8] text-white hover:bg-[#2da8d8] border-transparent shadow-sm",
+  outline:     "bg-white text-[#1A2E6B] border-[#1A2E6B]/25 hover:bg-[#1A2E6B]/5 hover:border-[#1A2E6B]/40",
+  ghost:       "bg-transparent text-gray-600 border-transparent hover:bg-gray-100 hover:text-gray-800",
+  destructive: "bg-red-600 text-white hover:bg-red-700 border-transparent shadow-sm",
 }
 const SIZES = {
   sm:  "px-3 py-1.5 text-xs",
@@ -25,7 +25,7 @@ export function Button({ variant = "primary", size = "md", loading, children, cl
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 font-medium rounded-lg border transition-colors",
+        "inline-flex items-center justify-center gap-2 font-medium rounded-lg border transition-all",
         "disabled:opacity-50 disabled:cursor-not-allowed",
         VARIANTS[variant],
         SIZES[size],
