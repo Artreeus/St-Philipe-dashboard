@@ -5,8 +5,7 @@ import Image from "next/image"
 import { Button } from "@/components/ui/Button"
 import { Badge } from "@/components/ui/Badge"
 import { Modal } from "@/components/ui/Modal"
-import Link from "next/link"
-import { Send, Download, MessageSquare, Pencil } from "lucide-react"
+import { Send, Download, MessageSquare, Pencil, CheckCircle } from "lucide-react"
 
 interface MarkRow {
   id: number
@@ -44,11 +43,20 @@ function renderPreview(body: string, examTitle: string, totalMarks: number) {
 export function ResultClient({ examId, totalMarks, status, marks, examTitle, smsTemplate }: Props) {
   const router = useRouter()
   const [sending, setSending] = useState(false)
+  const [publishing, setPublishing] = useState(false)
   const [sentCount, setSentCount] = useState<number | null>(null)
   const [showSmsModal, setShowSmsModal] = useState(false)
 
   const scored = marks.filter(m => !m.isAbsent && m.obtainedMarks !== null).length
   const absent = marks.filter(m => m.isAbsent).length
+
+  async function publishExam() {
+    if (!confirm("Publish this exam? Ranks will be calculated and marks will be locked.")) return
+    setPublishing(true)
+    await fetch(`/api/exams/${examId}/publish`, { method: "POST" })
+    setPublishing(false)
+    router.refresh()
+  }
 
   async function sendSms() {
     setSending(true)
@@ -96,28 +104,43 @@ export function ResultClient({ examId, totalMarks, status, marks, examTitle, sms
 
       {/* Actions */}
       <div className="flex items-center gap-2 flex-wrap">
+        {status === "DRAFT" && (
+          <Button size="sm" onClick={publishExam} loading={publishing}>
+            <CheckCircle className="w-3.5 h-3.5" /> Publish Results
+          </Button>
+        )}
         {status === "PUBLISHED" && (
           <>
             <Button size="sm" onClick={() => setShowSmsModal(true)} loading={sending}>
               <Send className="w-3.5 h-3.5" /> Send Result SMS
             </Button>
-            <Link href={`/dashboard/exams/${examId}`}>
-              <Button size="sm" variant="outline">
-                <Pencil className="w-3.5 h-3.5" /> Edit Marks
-              </Button>
-            </Link>
+            <Button size="sm" variant="outline" onClick={() => router.push(`/dashboard/exams/${examId}?tab=marks`)}>
+              <Pencil className="w-3.5 h-3.5" /> Edit Marks
+            </Button>
           </>
         )}
-        <Button size="sm" variant="outline" onClick={exportCsv}>
-          <Download className="w-3.5 h-3.5" /> Export CSV
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => window.print()}>
-          Print
-        </Button>
+        {status !== "DRAFT" && (
+          <>
+            <Button size="sm" variant="outline" onClick={exportCsv}>
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => window.print()}>
+              Print
+            </Button>
+          </>
+        )}
         {sentCount !== null && (
           <span className="text-sm text-green-600 font-medium">✓ Sent to {sentCount} guardian{sentCount !== 1 ? "s" : ""}</span>
         )}
       </div>
+
+      {/* Draft notice */}
+      {status === "DRAFT" && (
+        <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
+          <span className="font-bold mt-0.5">!</span>
+          <span>Enter marks in the <strong>Marks</strong> tab, then click <strong>Publish Results</strong> above to calculate ranks and lock the exam.</span>
+        </div>
+      )}
 
       {/* SMS preview modal */}
       <Modal open={showSmsModal} onClose={() => setShowSmsModal(false)} title="Send Result SMS">

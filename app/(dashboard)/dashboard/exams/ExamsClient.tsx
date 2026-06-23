@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Badge } from "@/components/ui/Badge"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { Button } from "@/components/ui/Button"
-import { ClipboardList, Eye, Pencil, Send, Archive, Trash2, ChevronLeft, ChevronRight, CheckCircle, BellRing } from "lucide-react"
+import { ClipboardList, Trash2, ChevronLeft, ChevronRight, ArrowRight } from "lucide-react"
 
 interface Exam {
   id: number
@@ -14,10 +14,8 @@ interface Exam {
   status: string
   examDate: string
   totalMarks: number
-  reminderSmsAt: string | null
   class: { id: number; name: string }
-  batch: { id: number; name: string; teacher: { name: string; phone: string | null } | null } | null
-  createdBy: { name: string }
+  batch: { id: number; name: string } | null
   _count: { marks: number }
 }
 
@@ -50,7 +48,7 @@ export function ExamsClient({ exams, total, page, pages, classes, currentClassId
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [, startTransition] = useTransition()
-  const [acting, setActing] = useState<number | null>(null)
+  const [deleting, setDeleting] = useState<number | null>(null)
 
   function updateFilter(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString())
@@ -66,38 +64,13 @@ export function ExamsClient({ exams, total, page, pages, classes, currentClassId
     router.push(`${pathname}?${params.toString()}`)
   }
 
-  async function publish(id: number) {
-    if (!confirm("Publish this exam? Ranks will be calculated and editing will be locked.")) return
-    setActing(id)
-    await fetch(`/api/exams/${id}/publish`, { method: "POST" })
-    setActing(null)
-    router.refresh()
-  }
-
-  async function archive(id: number) {
-    if (!confirm("Archive this exam? It will become read-only.")) return
-    setActing(id)
-    await fetch(`/api/exams/${id}/archive`, { method: "POST" })
-    setActing(null)
-    router.refresh()
-  }
-
-  async function deleteExam(id: number) {
+  async function deleteExam(id: number, e: React.MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
     if (!confirm("Delete this exam? This cannot be undone.")) return
-    setActing(id)
+    setDeleting(id)
     await fetch(`/api/exams/${id}`, { method: "DELETE" })
-    setActing(null)
-    router.refresh()
-  }
-
-  async function remind(exam: Exam) {
-    const teacher = exam.batch?.teacher
-    if (!confirm(`Send an exam reminder SMS to ${teacher?.name ?? "the batch teacher"} (${teacher?.phone ?? "no phone"})?`)) return
-    setActing(exam.id)
-    const res = await fetch(`/api/exams/${exam.id}/remind`, { method: "POST" })
-    const data = await res.json().catch(() => ({}))
-    setActing(null)
-    if (!res.ok) { alert(data.error ?? "Failed to send reminder"); return }
+    setDeleting(null)
     router.refresh()
   }
 
@@ -143,7 +116,11 @@ export function ExamsClient({ exams, total, page, pages, classes, currentClassId
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {exams.map(exam => (
-                  <tr key={exam.id} className="hover:bg-gray-50 transition-colors">
+                  <tr
+                    key={exam.id}
+                    className="hover:bg-gray-50 transition-colors cursor-pointer"
+                    onClick={() => router.push(`/dashboard/result/${exam.id}`)}
+                  >
                     <td className="px-4 py-3">
                       <p className="font-medium text-gray-900">{exam.title}</p>
                       <p className="text-xs text-gray-400">{exam.totalMarks} marks</p>
@@ -160,59 +137,23 @@ export function ExamsClient({ exams, total, page, pages, classes, currentClassId
                     </td>
                     <td className="px-4 py-3 text-gray-600">{exam._count.marks}</td>
                     <td className="px-4 py-3">
-                      <Badge variant={STATUS_COLORS[exam.status] as any}>{exam.status}</Badge>
+                      <Badge variant={STATUS_COLORS[exam.status] as any}>{exam.status.charAt(0) + exam.status.slice(1).toLowerCase()}</Badge>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        <Link href={`/dashboard/exams/${exam.id}`} className="p-1.5 text-gray-400 hover:text-[#1A2E6B] rounded hover:bg-gray-100" title="View / Enter Marks">
-                          <Eye className="w-3.5 h-3.5" />
-                        </Link>
-                        {(exam.status === "DRAFT" || exam.status === "PUBLISHED") && exam.batch?.teacher?.phone && (
-                          <button onClick={() => remind(exam)} disabled={acting === exam.id}
-                            className={`p-1.5 rounded hover:bg-gray-100 ${exam.reminderSmsAt ? "text-green-500" : "text-gray-400 hover:text-[#C8922A]"}`}
-                            title={exam.reminderSmsAt
-                              ? `Teacher reminder sent ${new Date(exam.reminderSmsAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })} — click to resend`
-                              : `Send reminder to ${exam.batch.teacher.name}`}>
-                            <BellRing className="w-3.5 h-3.5" />
+                        {exam.status === "DRAFT" && (
+                          <button
+                            onClick={e => deleteExam(exam.id, e)}
+                            disabled={deleting === exam.id}
+                            className="p-1.5 text-gray-400 hover:text-red-500 rounded hover:bg-gray-100 transition-colors"
+                            title="Delete exam"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
-                        {exam.status === "DRAFT" && (
-                          <>
-                            <Link href={`/dashboard/exams/${exam.id}/edit`} className="p-1.5 text-gray-400 hover:text-[#1A2E6B] rounded hover:bg-gray-100" title="Edit">
-                              <Pencil className="w-3.5 h-3.5" />
-                            </Link>
-                            <button onClick={() => publish(exam.id)} disabled={acting === exam.id}
-                              className="p-1.5 text-gray-400 hover:text-green-600 rounded hover:bg-gray-100" title="Publish">
-                              <CheckCircle className="w-3.5 h-3.5" />
-                            </button>
-                            <button onClick={() => deleteExam(exam.id)} disabled={acting === exam.id}
-                              className="p-1.5 text-gray-400 hover:text-red-500 rounded hover:bg-gray-100" title="Delete">
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </>
-                        )}
-                        {exam.status === "PUBLISHED" && (
-                          <>
-                            <Link href={`/dashboard/exams/${exam.id}/result`} className="p-1.5 text-gray-400 hover:text-[#C8922A] rounded hover:bg-gray-100" title="View Results">
-                              <ClipboardList className="w-3.5 h-3.5" />
-                            </Link>
-                            <Link href={`/dashboard/exams/${exam.id}`} className="p-1.5 text-gray-400 hover:text-[#1A2E6B] rounded hover:bg-gray-100" title="Edit Marks">
-                              <Pencil className="w-3.5 h-3.5" />
-                            </Link>
-                            <Link href={`/dashboard/exams/${exam.id}/result`} className="p-1.5 text-gray-400 hover:text-[#3DB8E8] rounded hover:bg-gray-100" title="Send Result SMS">
-                              <Send className="w-3.5 h-3.5" />
-                            </Link>
-                            <button onClick={() => archive(exam.id)} disabled={acting === exam.id}
-                              className="p-1.5 text-gray-400 hover:text-gray-600 rounded hover:bg-gray-100" title="Archive">
-                              <Archive className="w-3.5 h-3.5" />
-                            </button>
-                          </>
-                        )}
-                        {exam.status === "ARCHIVED" && (
-                          <Link href={`/dashboard/exams/${exam.id}/result`} className="p-1.5 text-gray-400 hover:text-[#C8922A] rounded hover:bg-gray-100" title="View Results">
-                            <ClipboardList className="w-3.5 h-3.5" />
-                          </Link>
-                        )}
+                        <span className="p-1.5 text-gray-400">
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </span>
                       </div>
                     </td>
                   </tr>

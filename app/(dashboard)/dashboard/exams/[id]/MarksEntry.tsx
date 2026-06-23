@@ -67,7 +67,7 @@ export function MarksEntry({ examId, totalMarks, status, marks: initialMarks }: 
     setPublishing(true)
     await fetch(`/api/exams/${examId}/publish`, { method: "POST" })
     setPublishing(false)
-    router.push(`/dashboard/exams/${examId}/result`)
+    router.push(`/dashboard/exams/${examId}?tab=result`)
     router.refresh()
   }
 
@@ -98,7 +98,7 @@ export function MarksEntry({ examId, totalMarks, status, marks: initialMarks }: 
               <Button size="sm" onClick={() => saveAll()} loading={saving}>
                 <Save className="w-3.5 h-3.5" /> {saved ? "Saved & Re-ranked" : "Save & Re-rank"}
               </Button>
-              <Button size="sm" variant="outline" onClick={() => router.push(`/dashboard/exams/${examId}/result`)}>
+              <Button size="sm" variant="outline" onClick={() => router.push(`/dashboard/exams/${examId}?tab=result`)}>
                 <CheckCircle className="w-3.5 h-3.5" /> View Results
               </Button>
             </>
