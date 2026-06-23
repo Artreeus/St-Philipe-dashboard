@@ -6,57 +6,39 @@ import Image from "next/image"
 import {
   GraduationCap, ClipboardList, DollarSign, MessageSquare,
   BarChart3, ShieldCheck, ArrowRight, Users, BookOpen, CheckCircle2,
-  Send, Sparkles, Check, ChevronRight, Activity, Smartphone, Play, X
+  Send, Sparkles, Check, Activity, Smartphone, Play, X
 } from "lucide-react"
 
 const FEATURES = [
   {
-    id: "students",
     icon: GraduationCap,
     title: "Student Management",
     desc: "Enroll and manage student profiles, photos, guardians, and academic history in one place.",
-    color: "from-blue-500 to-cyan-500",
-    glowColor: "rgba(59, 130, 246, 0.15)"
   },
   {
-    id: "exams",
     icon: ClipboardList,
     title: "Exams & Results",
     desc: "Create exams, enter marks, auto-calculate grades and ranks, and publish results instantly.",
-    color: "from-purple-500 to-pink-500",
-    glowColor: "rgba(168, 85, 247, 0.15)"
   },
   {
-    id: "fees",
     icon: DollarSign,
     title: "Fee Tracking",
     desc: "Assign fees, record payments, generate receipts, and monitor dues with one-click reports.",
-    color: "from-emerald-500 to-teal-500",
-    glowColor: "rgba(16, 185, 129, 0.15)"
   },
   {
-    id: "sms",
     icon: MessageSquare,
     title: "SMS Notifications",
     desc: "Send bulk SMS to students and guardians using templates. Track delivery status in real time.",
-    color: "from-amber-500 to-orange-500",
-    glowColor: "rgba(245, 158, 11, 0.15)"
   },
   {
-    id: "reports",
     icon: BarChart3,
     title: "Reports & Analytics",
     desc: "Generate student, fee, exam, and SMS reports with CSV export and dashboard charts.",
-    color: "from-indigo-500 to-violet-500",
-    glowColor: "rgba(99, 102, 241, 0.15)"
   },
   {
-    id: "access",
     icon: ShieldCheck,
     title: "Multi-Role Access",
     desc: "7 roles — Super Admin to Read-Only. Every user sees exactly what they need, nothing more.",
-    color: "from-rose-500 to-red-500",
-    glowColor: "rgba(244, 63, 94, 0.15)"
   },
 ]
 
@@ -67,21 +49,19 @@ const STATS = [
   { label: "Role Segregation", value: "7 Levels", description: "Granular Security" },
 ]
 
-export function LandingClient() {
-  // Feature deep dive tab state
-  const [activeTab, setActiveTab] = useState("students")
+const fadeUp = {
+  hidden: { opacity: 0, y: 24 },
+  show: { opacity: 1, y: 0 },
+}
 
-  // SMS Simulator state
+export function LandingClient() {
+  const [activeTab, setActiveTab] = useState("students")
   const [smsText, setSmsText] = useState("Dear Guardian, Sazzad Hossain obtained 85 marks in English Weekly Test. Rank: 3rd. Status: Passed.")
   const [smsPhone, setSmsPhone] = useState("+880 1712-345678")
   const [smsSending, setSmsSending] = useState(false)
   const [smsSentLogs, setSmsSentLogs] = useState<Array<{ id: number; text: string; time: string }>>([])
-
-  // Grade Calculator state
   const [calcObtained, setCalcObtained] = useState(82)
-  const [calcTotal, setCalcTotal] = useState(100)
-
-  // Counter simulation
+  const [calcTotal] = useState(100)
   const [studentCounter, setStudentCounter] = useState(1054)
 
   useEffect(() => {
@@ -91,253 +71,229 @@ export function LandingClient() {
     return () => clearInterval(interval)
   }, [])
 
-  // Grade calculation logic
   const percentage = Math.round((calcObtained / (calcTotal || 1)) * 100)
   let calculatedGrade = "F"
-  let gradeColor = "text-red-500 bg-red-50 border-red-200"
+  let gradeColor = "text-red-500 bg-red-900/30 border-red-500/30"
 
-  if (percentage >= 80) {
-    calculatedGrade = "A+"
-    gradeColor = "text-emerald-600 bg-emerald-50 border-emerald-200"
-  } else if (percentage >= 70) {
-    calculatedGrade = "A"
-    gradeColor = "text-teal-600 bg-teal-50 border-teal-200"
-  } else if (percentage >= 60) {
-    calculatedGrade = "A-"
-    gradeColor = "text-blue-600 bg-blue-50 border-blue-200"
-  } else if (percentage >= 50) {
-    calculatedGrade = "B"
-    gradeColor = "text-indigo-600 bg-indigo-50 border-indigo-200"
-  } else if (percentage >= 40) {
-    calculatedGrade = "C"
-    gradeColor = "text-amber-600 bg-amber-50 border-amber-200"
-  } else if (percentage >= 33) {
-    calculatedGrade = "D"
-    gradeColor = "text-orange-600 bg-orange-50 border-orange-200"
-  }
+  if (percentage >= 80)      { calculatedGrade = "A+"; gradeColor = "text-emerald-400 bg-emerald-900/30 border-emerald-500/30" }
+  else if (percentage >= 70) { calculatedGrade = "A";  gradeColor = "text-teal-400 bg-teal-900/30 border-teal-500/30" }
+  else if (percentage >= 60) { calculatedGrade = "A-"; gradeColor = "text-[#3DB8E8] bg-[#3DB8E8]/10 border-[#3DB8E8]/30" }
+  else if (percentage >= 50) { calculatedGrade = "B";  gradeColor = "text-indigo-400 bg-indigo-900/30 border-indigo-500/30" }
+  else if (percentage >= 40) { calculatedGrade = "C";  gradeColor = "text-amber-400 bg-amber-900/30 border-amber-500/30" }
+  else if (percentage >= 33) { calculatedGrade = "D";  gradeColor = "text-orange-400 bg-orange-900/30 border-orange-500/30" }
 
-  const handleSendSms = (e: React.FormEvent) => {
+  function handleSendSms(e: React.FormEvent) {
     e.preventDefault()
     if (!smsText.trim() || !smsPhone.trim()) return
     setSmsSending(true)
     setTimeout(() => {
-      setSmsSentLogs(prev => [
-        {
-          id: Date.now(),
-          text: smsText,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-        },
-        ...prev.slice(0, 2)
-      ])
+      setSmsSentLogs(prev => [{
+        id: Date.now(),
+        text: smsText,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      }, ...prev.slice(0, 2)])
       setSmsSending(false)
     }, 1200)
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans selection:bg-[#3DB8E8]/30 selection:text-[#1A2E6B]">
-      {/* Top ambient glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[600px] pointer-events-none overflow-hidden z-0">
-        <div className="absolute top-[-20%] left-[10%] w-[500px] h-[500px] rounded-full bg-blue-500/10 blur-[120px]" />
-        <div className="absolute top-[-10%] right-[10%] w-[600px] h-[600px] rounded-full bg-cyan-400/10 blur-[130px]" />
+    <div className="min-h-screen bg-[#EEF2FA] text-slate-800 flex flex-col font-sans selection:bg-[#C8922A]/20 selection:text-[#1A2E6B]">
+
+      {/* ── Ambient top glow ─────────────────────────────────── */}
+      <div className="absolute top-0 inset-x-0 pointer-events-none overflow-hidden h-[700px] z-0">
+        <div className="absolute top-[-15%] left-[5%]  w-[500px] h-[500px] rounded-full bg-[#1A2E6B]/8  blur-[120px]" />
+        <div className="absolute top-[-10%] right-[5%] w-[600px] h-[600px] rounded-full bg-[#3DB8E8]/6  blur-[140px]" />
+        <div className="absolute top-[20%]  left-[40%] w-[400px] h-[400px] rounded-full bg-[#C8922A]/5  blur-[100px]" />
       </div>
 
-      {/* Header / Navbar */}
-      <header className="sticky top-0 z-50 bg-white/70 backdrop-blur-lg border-b border-slate-200/80 transition-all">
+      {/* ── Navbar ───────────────────────────────────────────── */}
+      <header className="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-[#E2EAF4] transition-all">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1A2E6B] to-[#3DB8E8] p-0.5 flex items-center justify-center shadow-md shadow-blue-900/10 hover:scale-105 transition-transform duration-300">
-              <div className="w-full h-full bg-white rounded-[10px] flex items-center justify-center p-1">
-                <Image
-                  src="/St-philipes-main-logo.png"
-                  alt="St. Philipe"
-                  width={32}
-                  height={32}
-                  className="rounded-full object-contain"
-                  priority
-                />
-              </div>
-            </div>
+            <Image
+              src="/St-philipes-main-logo.png"
+              alt="St. Philipe"
+              width={40}
+              height={40}
+              className="w-10 h-10 object-contain"
+              priority
+            />
             <div>
               <p className="text-sm font-bold text-[#1A2E6B] leading-none tracking-tight">St. Philipe Academic</p>
-              <p className="text-[10px] text-gray-400 font-semibold tracking-wider uppercase mt-1">Management OS</p>
+              <p className="text-[10px] text-[#3DB8E8] font-semibold tracking-wider uppercase mt-0.5">Management System</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <Link href="/features" className="text-sm font-medium text-slate-600 hover:text-[#1A2E6B] hidden sm:inline-block transition-colors">
+          <div className="flex items-center gap-5">
+            <Link href="/features" className="text-sm font-medium text-gray-500 hover:text-[#1A2E6B] hidden sm:inline-block transition-colors">
               Features
             </Link>
-            <a href="#interactive-playground" className="text-sm font-medium text-slate-600 hover:text-[#1A2E6B] hidden sm:inline-block transition-colors">
+            <a href="#interactive-playground" className="text-sm font-medium text-gray-500 hover:text-[#1A2E6B] hidden sm:inline-block transition-colors">
               Playground
             </a>
             <Link
               href="/login"
-              className="group flex items-center gap-1.5 bg-[#1A2E6B] hover:bg-[#152557] text-white text-sm font-semibold px-4.5 py-2 rounded-xl shadow-lg shadow-blue-900/10 hover:shadow-blue-900/20 active:scale-98 transition-all"
+              className="group flex items-center gap-1.5 bg-[#C8922A] hover:bg-[#b07e24] text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm shadow-[#C8922A]/20 hover:shadow-[#C8922A]/30 transition-all"
             >
-              Login
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              Login <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative z-10 pt-10 pb-20 lg:pt-16 lg:pb-28">
-        <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* Left Column: Headline & Value Prop */}
+      {/* ── Hero ─────────────────────────────────────────────── */}
+      <section className="relative z-10 pt-14 pb-24 lg:pt-20 lg:pb-32">
+        <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-14 items-center">
+
+          {/* Left: headline */}
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="lg:col-span-6 text-center lg:text-left space-y-6"
+            initial="hidden" animate="show"
+            variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.12 } } }}
+            className="lg:col-span-6 space-y-7 text-center lg:text-left"
           >
-            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-[#1A2E6B]/10 to-[#3DB8E8]/10 border border-[#1A2E6B]/15 px-3 py-1.5 rounded-full text-[#1a2e6b] text-xs font-semibold shadow-sm animate-pulse">
-              <Sparkles className="w-3.5 h-3.5 text-[#3DB8E8]" />
-              <span>Coaching Administration Refined</span>
-            </div>
+            <motion.div variants={fadeUp}>
+              <span className="inline-flex items-center gap-2 bg-[#C8922A]/10 border border-[#C8922A]/25 text-[#9A6B18] text-xs font-bold px-3 py-1.5 rounded-full">
+                <Sparkles className="w-3.5 h-3.5 text-[#C8922A]" />
+                Coaching Administration Refined
+              </span>
+            </motion.div>
 
-            <h1 className="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-              Manage Your Coaching Centre With <span className="bg-gradient-to-r from-[#1A2E6B] via-[#2A4EB6] to-[#3DB8E8] bg-clip-text text-transparent font-black">Absolute Precision</span>
-            </h1>
+            <motion.h1 variants={fadeUp} className="text-4xl sm:text-5xl font-extrabold text-[#1A2E6B] tracking-tight leading-[1.1]">
+              Manage Your Coaching Centre With{" "}
+              <span className="relative inline-block">
+                <span className="text-[#C8922A]">Absolute Precision</span>
+                <span className="absolute -bottom-1 left-0 right-0 h-[3px] rounded-full bg-[#C8922A]/25" />
+              </span>
+            </motion.h1>
 
-            <p className="text-slate-600 text-lg leading-relaxed max-w-xl mx-auto lg:mx-0">
-              St. Philipe Academic OS is a high-performance administration portal designed to streamline operations, optimize fee collection, automate results generation, and orchestrate direct communication with guardians.
-            </p>
+            <motion.p variants={fadeUp} className="text-gray-500 text-lg leading-relaxed max-w-xl mx-auto lg:mx-0">
+              St. Philipe Academic OS is a high-performance administration portal designed to streamline operations, automate results, and orchestrate direct communication with guardians.
+            </motion.p>
 
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
+            <motion.div variants={fadeUp} className="flex flex-wrap items-center justify-center lg:justify-start gap-4">
               <Link
                 href="/login"
-                className="group flex items-center gap-2 bg-[#1A2E6B] hover:bg-[#152557] text-white font-semibold px-6 py-3.5 rounded-xl shadow-lg shadow-blue-950/20 hover:shadow-blue-950/35 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
+                className="group flex items-center gap-2 bg-[#C8922A] hover:bg-[#b07e24] text-white font-semibold px-6 py-3.5 rounded-xl shadow-md shadow-[#C8922A]/25 hover:shadow-[#C8922A]/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
               >
-                <span>Access Dashboard</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                Access Dashboard <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Link>
               <a
                 href="#interactive-playground"
-                className="flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-semibold px-6 py-3.5 rounded-xl border border-slate-200 shadow-sm hover:shadow transition-all duration-200"
+                className="flex items-center gap-2 bg-white text-[#1A2E6B] font-semibold px-6 py-3.5 rounded-xl border border-[#E2EAF4] shadow-sm hover:border-[#1A2E6B]/20 hover:shadow-md transition-all duration-200"
               >
                 <Play className="w-4 h-4 text-[#3DB8E8] fill-[#3DB8E8]" />
-                <span>Try Live Playground</span>
+                Try Live Playground
               </a>
-            </div>
+            </motion.div>
 
-            {/* Quick trust metrics */}
-            <div className="pt-6 border-t border-slate-200 grid grid-cols-3 gap-4 max-w-md mx-auto lg:mx-0">
+            {/* Trust metrics */}
+            <motion.div variants={fadeUp} className="pt-6 border-t border-[#E2EAF4] grid grid-cols-3 gap-4 max-w-md mx-auto lg:mx-0">
               <div>
-                <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">System State</p>
-                <p className="text-sm font-bold text-slate-800 flex items-center justify-center lg:justify-start gap-1 mt-0.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block" />
-                  <span className="text-emerald-600 font-semibold text-xs">Active</span>
+                <p className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">System State</p>
+                <p className="text-xs font-bold text-[#1A2E6B] flex items-center justify-center lg:justify-start gap-1.5 mt-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping inline-flex" />
+                  <span className="text-emerald-600 font-semibold">Active</span>
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">Students Active</p>
-                <p className="text-sm font-bold text-slate-800 font-mono mt-0.5">{studentCounter}</p>
+                <p className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Students</p>
+                <p className="text-sm font-bold text-[#1A2E6B] font-mono mt-1">{studentCounter}</p>
               </div>
               <div>
-                <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">Latency</p>
-                <p className="text-sm font-bold text-slate-800 font-mono mt-0.5">~120ms</p>
+                <p className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Latency</p>
+                <p className="text-sm font-bold text-[#1A2E6B] font-mono mt-1">~120ms</p>
               </div>
-            </div>
+            </motion.div>
           </motion.div>
 
-          {/* Right Column: Premium Dashboard Preview Card (Interactive) */}
+          {/* Right: dashboard mockup card */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 35 }}
+            initial={{ opacity: 0, scale: 0.95, y: 30 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.15, ease: "easeOut" }}
+            transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
             className="lg:col-span-6 relative"
           >
-            {/* Background glowing blobs */}
+            {/* Glow */}
             <motion.div
-              animate={{ opacity: [0.5, 0.85, 0.5], scale: [1, 1.05, 1] }}
-              transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-              className="absolute -inset-4 bg-gradient-to-r from-[#1A2E6B]/20 to-[#3DB8E8]/20 rounded-3xl blur-2xl opacity-70"
+              animate={{ opacity: [0.5, 0.8, 0.5] }}
+              transition={{ repeat: Infinity, duration: 5, ease: "easeInOut" }}
+              className="absolute -inset-5 bg-gradient-to-br from-[#1A2E6B]/15 via-[#3DB8E8]/10 to-[#C8922A]/10 rounded-3xl blur-2xl"
             />
 
-            {/* Glass dashboard mockup */}
             <motion.div
               animate={{ y: [0, -10, 0] }}
               transition={{ repeat: Infinity, duration: 6, ease: "easeInOut" }}
-              className="relative bg-white/80 backdrop-blur-xl border border-slate-200/90 rounded-2xl shadow-2xl shadow-blue-900/10 overflow-hidden transform hover:scale-[1.015] transition-transform duration-500"
+              className="relative bg-white border border-[#E2EAF4] rounded-2xl shadow-[0_24px_64px_rgba(26,46,107,0.12)] overflow-hidden hover:scale-[1.01] transition-transform duration-500"
             >
-
-              {/* Mockup Header */}
-              <div className="bg-slate-900/5 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+              {/* Browser chrome */}
+              <div className="bg-[#F7F9FD] px-4 py-3 border-b border-[#E2EAF4] flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded-full bg-rose-500" />
-                  <span className="w-3 h-3 rounded-full bg-amber-500" />
-                  <span className="w-3 h-3 rounded-full bg-emerald-500" />
+                  <span className="w-3 h-3 rounded-full bg-rose-400" />
+                  <span className="w-3 h-3 rounded-full bg-amber-400" />
+                  <span className="w-3 h-3 rounded-full bg-emerald-400" />
                 </div>
-                <div className="bg-slate-200/80 px-4 py-0.5 rounded text-[11px] font-mono text-slate-500 tracking-wide">
+                <div className="bg-[#E2EAF4] px-4 py-0.5 rounded text-[11px] font-mono text-[#1A2E6B]/50 tracking-wide">
                   dashboard.st-philipe.com
                 </div>
                 <div className="w-6" />
               </div>
 
-              {/* Mockup Dashboard Content */}
+              {/* Mockup body */}
               <div className="p-5 space-y-4">
-                {/* Simulated Header inside Mockup */}
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Admin Overview</h4>
-                    <p className="text-sm font-bold text-[#1A2E6B]">St. Philipe Academic</p>
+                    <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Admin Overview</p>
+                    <p className="text-sm font-bold text-[#1A2E6B] mt-0.5">St. Philipe Academic</p>
                   </div>
-                  <span className="text-xs bg-[#3DB8E8]/10 text-[#1a2e6b] px-2 py-0.5 rounded-full font-semibold font-mono">
+                  <span className="text-[10px] bg-[#C8922A]/10 text-[#9A6B18] border border-[#C8922A]/20 px-2 py-0.5 rounded-full font-bold">
                     Super Admin
                   </span>
                 </div>
 
-                {/* Simulated Widgets Row */}
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-gradient-to-br from-[#1A2E6B]/5 to-transparent border border-slate-100 rounded-xl p-3 space-y-1">
-                    <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Fee Collection</p>
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-lg font-bold font-mono text-slate-800">৳94,250</span>
-                      <span className="text-[10px] text-emerald-600 font-medium">92% paid</span>
+                  {[
+                    { label: "Fee Collection", value: "৳94,250", sub: "92% paid", subColor: "text-emerald-600" },
+                    { label: "SMS Credits",    value: "4,812",   sub: "Auto-renew", subColor: "text-[#3DB8E8]" },
+                  ].map(w => (
+                    <div key={w.label} className="bg-[#EEF2FA] border border-[#E2EAF4] rounded-xl p-3 space-y-1">
+                      <p className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">{w.label}</p>
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-lg font-bold font-mono text-[#1A2E6B]">{w.value}</span>
+                        <span className={`text-[10px] font-semibold ${w.subColor}`}>{w.sub}</span>
+                      </div>
                     </div>
-                  </div>
-                  <div className="bg-gradient-to-br from-[#3DB8E8]/5 to-transparent border border-slate-100 rounded-xl p-3 space-y-1">
-                    <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">SMS Credits</p>
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-lg font-bold font-mono text-slate-800">4,812</span>
-                      <span className="text-[10px] text-blue-500 font-medium">Auto-renew</span>
-                    </div>
-                  </div>
+                  ))}
                 </div>
 
-                {/* Simulated Main Widget - Interactive Grade preview */}
-                <div className="bg-slate-900 text-white rounded-xl p-4.5 space-y-3 relative overflow-hidden shadow-md">
-                  <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-xl pointer-events-none" />
+                {/* Interactive grade simulator */}
+                <div className="bg-[#1A2E6B] text-white rounded-xl p-4 space-y-3 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-28 h-28 bg-[#3DB8E8]/10 rounded-full blur-2xl pointer-events-none" />
+                  <div className="absolute bottom-0 left-0 w-20 h-20 bg-[#C8922A]/8 rounded-full blur-xl pointer-events-none" />
 
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-blue-400 flex items-center gap-1">
-                      <Activity className="w-3 h-3" /> Live Simulator: Result Generator
+                    <span className="text-[11px] font-semibold text-[#3DB8E8] flex items-center gap-1">
+                      <Activity className="w-3 h-3" /> Result Generator
                     </span>
-                    <span className="text-[9px] bg-white/10 text-white/70 px-1.5 py-0.5 rounded font-mono">Interactive</span>
+                    <span className="text-[9px] bg-white/10 text-white/60 px-1.5 py-0.5 rounded font-mono">Interactive</span>
                   </div>
 
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between text-xs text-slate-300">
-                      <span>Adjust Marks Obtained:</span>
+                    <div className="flex items-center justify-between text-xs text-white/60">
+                      <span>Marks Obtained</span>
                       <span className="font-bold text-white font-mono">{calcObtained} / {calcTotal}</span>
                     </div>
                     <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      value={calcObtained}
+                      type="range" min="0" max="100" value={calcObtained}
                       onChange={(e) => setCalcObtained(Number(e.target.value))}
-                      className="w-full h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-[#3DB8E8]"
+                      className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-[#C8922A]"
                     />
-
-                    <div className="flex items-center justify-between pt-2.5 border-t border-white/10">
+                    <div className="flex items-center justify-between pt-2 border-t border-white/10">
                       <div>
-                        <p className="text-[10px] text-slate-400">Calculated Percentage</p>
-                        <p className="text-sm font-bold font-mono text-slate-200">{percentage}%</p>
+                        <p className="text-[10px] text-white/40">Percentage</p>
+                        <p className="text-sm font-bold font-mono text-white">{percentage}%</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-[10px] text-slate-400">Student Grade</p>
+                        <p className="text-[10px] text-white/40">Grade</p>
                         <span className={`inline-block px-2.5 py-0.5 text-xs font-extrabold rounded border ${gradeColor}`}>
                           {calculatedGrade}
                         </span>
@@ -346,124 +302,86 @@ export function LandingClient() {
                   </div>
                 </div>
 
-                {/* Decorative status bar */}
-                <div className="text-[10px] text-slate-400 flex items-center justify-between pt-1 border-t border-slate-100">
-                  <span className="flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> Database synchronized
-                  </span>
-                  <span>SSL Secured 256-bit</span>
+                <div className="text-[10px] text-gray-400 flex items-center justify-between pt-1 border-t border-[#E2EAF4]">
+                  <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-500" /> DB Synced</span>
+                  <span>SSL 256-bit</span>
                 </div>
               </div>
-
             </motion.div>
           </motion.div>
         </div>
       </section>
 
-      {/* Stats Bar (Sleek Glass Cards) */}
-      <section className="relative z-10 py-12 border-t border-b border-slate-200 bg-white">
+      {/* ── Stats bar ────────────────────────────────────────── */}
+      <section className="relative z-10 py-14 bg-white border-y border-[#E2EAF4]">
         <div className="max-w-6xl mx-auto px-6">
           <motion.div
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, margin: "-60px" }}
-            variants={{
-              hidden: { opacity: 0 },
-              show: {
-                opacity: 1,
-                transition: {
-                  staggerChildren: 0.1
-                }
-              }
-            }}
+            initial="hidden" whileInView="show" viewport={{ once: true, margin: "-60px" }}
+            variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.1 } } }}
             className="grid grid-cols-2 lg:grid-cols-4 gap-6"
           >
-            {STATS.map((s) => (
+            {STATS.map(s => (
               <motion.div
                 key={s.label}
-                variants={{
-                  hidden: { opacity: 0, y: 20 },
-                  show: { opacity: 1, y: 0 }
-                }}
-                className="bg-slate-50 border border-slate-150 rounded-2xl p-5 hover:bg-slate-100/50 hover:shadow-md transition-all duration-300 transform hover:-translate-y-0.5 group"
+                variants={fadeUp}
+                className="bg-[#F7F9FD] border border-[#E2EAF4] rounded-2xl p-5 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 group"
               >
-                <p className="text-3xl font-black text-[#1A2E6B] font-mono tracking-tight group-hover:scale-105 transition-transform duration-300">
+                <p className="text-3xl font-black text-[#C8922A] font-mono tracking-tight group-hover:scale-105 transition-transform duration-300 origin-left">
                   {s.value}
                 </p>
-                <p className="text-sm font-bold text-slate-800 mt-2">{s.label}</p>
-                <p className="text-xs text-slate-400 mt-1">{s.description}</p>
+                <p className="text-sm font-bold text-[#1A2E6B] mt-2">{s.label}</p>
+                <p className="text-xs text-gray-400 mt-0.5">{s.description}</p>
               </motion.div>
             ))}
           </motion.div>
         </div>
       </section>
 
-      {/* Features Grid Section */}
-      <section id="features" className="py-20 lg:py-28 relative z-10 bg-slate-50">
+      {/* ── Features grid ────────────────────────────────────── */}
+      <section id="features" className="py-24 lg:py-32 relative z-10 bg-[#EEF2FA]">
         <div className="max-w-6xl mx-auto px-6 space-y-16">
           <motion.div
-            initial={{ opacity: 0, y: 25 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
+            initial="hidden" whileInView="show" viewport={{ once: true }}
+            variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.1 } } }}
             className="text-center space-y-4 max-w-xl mx-auto"
           >
-            <div className="inline-block bg-[#1A2E6B]/5 text-[#1A2E6B] text-[11px] font-bold tracking-widest uppercase px-3 py-1 rounded-full">
-              Comprehensive Suite
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-              Designed For The Specific Needs Of Coaching Centers
-            </h2>
-            <p className="text-slate-500 text-sm sm:text-base leading-relaxed">
-              Every tool and view is optimized for speed and utility. Eliminate paperwork and manage your academy with a high-fidelity system.
-            </p>
+            <motion.div variants={fadeUp}>
+              <span className="inline-flex items-center gap-2 bg-white border border-[#E2EAF4] text-[#1A2E6B] text-[11px] font-bold tracking-widest uppercase px-3 py-1 rounded-full shadow-sm">
+                Comprehensive Suite
+              </span>
+            </motion.div>
+            <motion.h2 variants={fadeUp} className="text-3xl sm:text-4xl font-extrabold text-[#1A2E6B] tracking-tight">
+              Designed For The Specific Needs Of Coaching Centres
+            </motion.h2>
+            <motion.p variants={fadeUp} className="text-gray-500 text-sm sm:text-base leading-relaxed">
+              Every tool is optimised for speed and utility. Eliminate paperwork and manage your academy with a high-fidelity system.
+            </motion.p>
           </motion.div>
 
           <motion.div
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, margin: "-100px" }}
-            variants={{
-              hidden: { opacity: 0 },
-              show: {
-                opacity: 1,
-                transition: {
-                  staggerChildren: 0.08
-                }
-              }
-            }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+            initial="hidden" whileInView="show" viewport={{ once: true, margin: "-80px" }}
+            variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.08 } } }}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
           >
-            {FEATURES.map((f) => {
+            {FEATURES.map(f => {
               const Icon = f.icon
               return (
                 <motion.div
                   key={f.title}
-                  variants={{
-                    hidden: { opacity: 0, y: 25 },
-                    show: { opacity: 1, y: 0 }
-                  }}
-                  whileHover={{ y: -8, scale: 1.015 }}
-                  className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm hover:shadow-xl hover:border-slate-350 transition-all duration-300 relative overflow-hidden group cursor-default"
+                  variants={fadeUp}
+                  whileHover={{ y: -6 }}
+                  className="bg-white rounded-2xl border border-[#E2EAF4] p-6 shadow-sm hover:shadow-[0_8px_32px_rgba(26,46,107,0.10)] hover:border-[#1A2E6B]/15 transition-all duration-300 group cursor-default"
                 >
-                  {/* Glow backdrop on hover */}
-                  <div
-                    className="absolute -top-10 -right-10 w-24 h-24 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                    style={{ backgroundColor: f.glowColor }}
-                  />
-
-                  {/* Icon Wrapper */}
-                  <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-150 flex items-center justify-center mb-5 group-hover:scale-110 group-hover:bg-[#1A2E6B]/5 group-hover:border-[#1A2E6B]/20 transition-all duration-300">
-                    <Icon className="w-5.5 h-5.5 text-[#1A2E6B] group-hover:text-[#3DB8E8] transition-colors" />
+                  {/* Icon */}
+                  <div className="w-11 h-11 rounded-xl bg-[#EEF2FA] border border-[#E2EAF4] flex items-center justify-center mb-5 group-hover:bg-[#1A2E6B] group-hover:border-[#1A2E6B] transition-all duration-300">
+                    <Icon className="w-5 h-5 text-[#1A2E6B] group-hover:text-white transition-colors duration-300" />
                   </div>
 
-                  <h3 className="text-lg font-bold text-slate-800 mb-2.5 group-hover:text-[#1A2E6B] transition-colors">
-                    {f.title}
-                  </h3>
+                  {/* Gold accent line — appears on hover */}
+                  <div className="w-8 h-[3px] rounded-full bg-[#C8922A] mb-3 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300" />
 
-                  <p className="text-sm text-slate-500 leading-relaxed">
-                    {f.desc}
-                  </p>
+                  <h3 className="text-base font-bold text-[#1A2E6B] mb-2">{f.title}</h3>
+                  <p className="text-sm text-gray-500 leading-relaxed">{f.desc}</p>
                 </motion.div>
               )
             })}
@@ -471,61 +389,62 @@ export function LandingClient() {
         </div>
       </section>
 
-      {/* Interactive Playground Section */}
-      <section id="interactive-playground" className="py-20 lg:py-28 bg-white border-t border-slate-200 relative z-10">
+      {/* ── Interactive playground ───────────────────────────── */}
+      <section id="interactive-playground" className="py-24 lg:py-32 bg-white border-t border-[#E2EAF4] relative z-10">
         <div className="max-w-6xl mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left side: Intro to interactive demo */}
+
             <motion.div
-              initial={{ opacity: 0, x: -35 }}
+              initial={{ opacity: 0, x: -30 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.7, ease: "easeOut" }}
               className="lg:col-span-5 space-y-6"
             >
-              <div className="inline-block bg-[#3DB8E8]/10 text-[#1A2E6B] text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full">
+              <span className="inline-flex items-center gap-2 bg-[#3DB8E8]/10 border border-[#3DB8E8]/20 text-[#1A2E6B] text-[11px] font-bold tracking-widest uppercase px-3 py-1 rounded-full">
                 Live Interactive Sandbox
-              </div>
-              <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                Try Our Carrier-Grade SMS Notifications
+              </span>
+              <h2 className="text-3xl font-extrabold text-[#1A2E6B] tracking-tight leading-tight">
+                Carrier-Grade SMS<br />Notifications
               </h2>
-              <p className="text-slate-600 text-base leading-relaxed">
-                St. Philipe Academic handles SMS templates to automatically notify guardians when:
+              <p className="text-gray-500 text-base leading-relaxed">
+                St. Philipe Academic automatically notifies guardians when:
               </p>
               <ul className="space-y-3">
                 {[
-                  "Monthly school and coaching dues are pending",
-                  "Student obtains marks in weakly/monthly/model tests",
-                  "Urgent center closures or announcement updates occur"
+                  "Monthly coaching dues are pending",
+                  "Student obtains marks in weekly / monthly / model tests",
+                  "Urgent centre closures or announcements occur",
                 ].map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-600">
-                    <span className="w-5 h-5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center flex-shrink-0 font-bold mt-0.5 text-xs">✓</span>
+                  <li key={idx} className="flex items-start gap-3 text-sm text-gray-600">
+                    <span className="w-5 h-5 rounded-full bg-[#EEF2FA] text-[#C8922A] border border-[#C8922A]/20 flex items-center justify-center flex-shrink-0 font-bold mt-0.5 text-xs">✓</span>
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
-              <p className="text-slate-400 text-xs">
-                * Test sending simulated messages on the right. Logs will appear inside the dashboard console in real time.
+              <p className="text-gray-400 text-xs">
+                * Test sending simulated messages on the right. Logs appear inside the dashboard console in real time.
               </p>
             </motion.div>
 
-            {/* Right side: The SMS Simulator Sandbox */}
+            {/* SMS Sandbox */}
             <motion.div
-              initial={{ opacity: 0, x: 35 }}
+              initial={{ opacity: 0, x: 30 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.7, ease: "easeOut" }}
-              className="lg:col-span-7 bg-slate-950 text-slate-100 rounded-3xl p-6 shadow-2xl relative border border-slate-800 overflow-hidden"
+              className="lg:col-span-7 bg-[#0B1629] text-slate-100 rounded-3xl p-6 shadow-2xl border border-[#1A2E6B] relative overflow-hidden"
             >
-              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
+              <div className="absolute top-0 right-0 w-40 h-40 bg-[#3DB8E8]/5 rounded-full blur-3xl pointer-events-none" />
+              <div className="absolute bottom-0 left-0 w-32 h-32 bg-[#C8922A]/5 rounded-full blur-2xl pointer-events-none" />
 
-              <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
+              <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5">
                 <div className="flex items-center gap-2">
                   <Smartphone className="w-4 h-4 text-[#3DB8E8]" />
                   <span className="text-sm font-bold text-slate-200">SMS Gateway Sandbox</span>
                 </div>
                 <span className="flex items-center gap-1.5 text-xs text-slate-400 font-mono">
-                  <span className="w-2 h-2 rounded-full bg-green-500" /> ONLINE
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> ONLINE
                 </span>
               </div>
 
@@ -535,67 +454,50 @@ export function LandingClient() {
                     Recipient Guardian Mobile
                   </label>
                   <input
-                    type="text"
-                    value={smsPhone}
-                    onChange={(e) => setSmsPhone(e.target.value)}
-                    placeholder="+880 1xxx-xxxxxx"
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-[#3DB8E8] transition-colors font-mono"
-                    required
+                    type="text" value={smsPhone} onChange={e => setSmsPhone(e.target.value)}
+                    placeholder="+880 1xxx-xxxxxx" required
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-[#C8922A]/60 focus:ring-1 focus:ring-[#C8922A]/20 transition-colors font-mono placeholder:text-slate-600"
                   />
                 </div>
-
                 <div>
                   <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1.5">
-                    Message Body (using template variables)
+                    Message Body
                   </label>
                   <textarea
-                    rows={3}
-                    value={smsText}
-                    onChange={(e) => setSmsText(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl p-4 text-sm text-slate-100 focus:outline-none focus:border-[#3DB8E8] transition-colors resize-none font-sans leading-relaxed"
-                    required
+                    rows={3} value={smsText} onChange={e => setSmsText(e.target.value)} required
+                    className="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-sm text-slate-100 focus:outline-none focus:border-[#C8922A]/60 focus:ring-1 focus:ring-[#C8922A]/20 transition-colors resize-none leading-relaxed placeholder:text-slate-600"
                   />
                 </div>
-
                 <button
-                  type="submit"
-                  disabled={smsSending}
-                  className="w-full flex items-center justify-center gap-2 bg-[#3DB8E8] hover:bg-[#32a2cf] text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200 cursor-pointer disabled:opacity-50"
+                  type="submit" disabled={smsSending}
+                  className="w-full flex items-center justify-center gap-2 bg-[#C8922A] hover:bg-[#b07e24] text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {smsSending ? (
-                    <span className="flex items-center gap-1.5 text-sm">
-                      <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    <span className="flex items-center gap-2 text-sm">
+                      <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                       </svg>
-                      Transmitting SMS...
+                      Transmitting…
                     </span>
                   ) : (
-                    <>
-                      <Send className="w-4 h-4" />
-                      <span>Transmit Simulated SMS</span>
-                    </>
+                    <><Send className="w-4 h-4" /> Transmit Simulated SMS</>
                   )}
                 </button>
               </form>
 
-              {/* Logs area */}
-              <div className="mt-6 pt-5 border-t border-slate-800 space-y-3">
-                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                  Transmission Console Logs
-                </p>
-
+              {/* Log area */}
+              <div className="mt-6 pt-5 border-t border-white/10 space-y-3">
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Transmission Console</p>
                 {smsSentLogs.length === 0 ? (
-                  <p className="text-xs text-slate-500 font-mono italic">
-                    Console idle. Awaiting transmission...
-                  </p>
+                  <p className="text-xs text-slate-500 font-mono italic">Console idle. Awaiting transmission…</p>
                 ) : (
                   <div className="space-y-2 max-h-[140px] overflow-y-auto pr-1">
                     {smsSentLogs.map(log => (
-                      <div key={log.id} className="bg-slate-900/60 border border-slate-900 rounded-lg p-2.5 text-xs font-mono text-slate-350 space-y-1">
-                        <div className="flex items-center justify-between text-slate-500">
-                          <span className="text-emerald-500 font-semibold">✓ DELIVERED</span>
-                          <span>{log.time}</span>
+                      <div key={log.id} className="bg-white/5 border border-white/8 rounded-lg p-2.5 text-xs font-mono text-slate-400 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-emerald-400 font-semibold">✓ DELIVERED</span>
+                          <span className="text-slate-500">{log.time}</span>
                         </div>
                         <p className="leading-relaxed text-slate-300">{log.text}</p>
                       </div>
@@ -603,109 +505,95 @@ export function LandingClient() {
                   </div>
                 )}
               </div>
-
             </motion.div>
           </div>
         </div>
       </section>
 
-      {/* Feature Deep Dive (Interactive Tab Section) */}
-      <section className="py-20 lg:py-28 relative z-10 bg-slate-50 border-t border-b border-slate-200">
+      {/* ── Deep-dive tabs ───────────────────────────────────── */}
+      <section className="py-24 lg:py-32 relative z-10 bg-[#EEF2FA] border-t border-[#E2EAF4]">
         <div className="max-w-6xl mx-auto px-6 space-y-12">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="text-center space-y-4 max-w-xl mx-auto"
+            initial="hidden" whileInView="show" viewport={{ once: true }}
+            variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.1 } } }}
+            className="text-center space-y-3 max-w-xl mx-auto"
           >
-            <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+            <motion.h2 variants={fadeUp} className="text-3xl font-extrabold text-[#1A2E6B] tracking-tight">
               Interactive Dashboard Deep-Dive
-            </h2>
-            <p className="text-slate-500 text-sm">
-              Select a module to view its simplified layout structure and operational overview.
-            </p>
+            </motion.h2>
+            <motion.p variants={fadeUp} className="text-gray-500 text-sm">
+              Select a module to see its layout structure and operational overview.
+            </motion.p>
           </motion.div>
 
-          {/* Tabs header */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="flex flex-wrap items-center justify-center gap-2 border-b border-slate-200 pb-2"
-          >
+          {/* Tabs */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
             {[
               { id: "students", label: "Student Registry", icon: GraduationCap },
-              { id: "exams", label: "Results Engine", icon: ClipboardList },
-              { id: "fees", label: "Student Ledger", icon: DollarSign },
-              { id: "access", label: "Multi-Role Control", icon: ShieldCheck },
+              { id: "exams",    label: "Results Engine",   icon: ClipboardList },
+              { id: "fees",     label: "Student Ledger",   icon: DollarSign },
+              { id: "access",   label: "Multi-Role Control", icon: ShieldCheck },
             ].map(t => {
               const Icon = t.icon
-              const isSelected = activeTab === t.id
+              const active = activeTab === t.id
               return (
                 <button
                   key={t.id}
                   onClick={() => setActiveTab(t.id)}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${isSelected
-                    ? "bg-[#1A2E6B] text-white shadow"
-                    : "text-slate-500 hover:text-[#1A2E6B] hover:bg-slate-200/50"
-                    }`}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+                    active
+                      ? "bg-[#1A2E6B] text-white shadow-md shadow-[#1A2E6B]/20"
+                      : "bg-white text-gray-500 border border-[#E2EAF4] hover:text-[#1A2E6B] hover:border-[#1A2E6B]/20"
+                  }`}
                 >
                   <Icon className="w-4 h-4" />
-                  <span>{t.label}</span>
+                  {t.label}
                 </button>
               )
             })}
-          </motion.div>
+          </div>
 
-          {/* Tabs Body / Previews */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8 shadow-sm overflow-hidden">
+          {/* Tab body */}
+          <div className="bg-white rounded-2xl border border-[#E2EAF4] p-6 sm:p-8 shadow-sm overflow-hidden">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
-                initial={{ opacity: 0, y: 15 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-                transition={{ duration: 0.25 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.22 }}
               >
                 {activeTab === "students" && (
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                     <div className="lg:col-span-5 space-y-4">
-                      <h3 className="text-xl font-bold text-slate-800">Unified Student Profiles</h3>
-                      <p className="text-sm text-slate-500 leading-relaxed">
-                        Our student directory captures comprehensive student details: photos, roll numbers, custom classes, guardian contact information, and dynamic statuses.
-                      </p>
-                      <div className="space-y-2">
-                        {[
-                          "Searchable database with filters for batch and class",
-                          "Direct link to billing ledgers and SMS communication history",
-                          "Archiving mechanism to maintain accurate active rosters"
-                        ].map((bullet, i) => (
-                          <div key={i} className="flex items-center gap-2 text-xs text-slate-600">
-                            <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                            <span>{bullet}</span>
-                          </div>
-                        ))}
+                      <div className="flex items-center gap-3">
+                        <div className="w-[3px] h-5 rounded-full bg-[#C8922A]" />
+                        <h3 className="text-xl font-bold text-[#1A2E6B]">Unified Student Profiles</h3>
                       </div>
+                      <p className="text-sm text-gray-500 leading-relaxed">Our student directory captures comprehensive details: photos, roll numbers, custom classes, guardian contacts, and dynamic statuses.</p>
+                      <ul className="space-y-2">
+                        {["Searchable database with filters for batch and class", "Direct link to billing ledgers and SMS history", "Archiving to maintain accurate active rosters"].map((b, i) => (
+                          <li key={i} className="flex items-center gap-2 text-xs text-gray-600">
+                            <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" /> {b}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    <div className="lg:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-150 space-y-3">
-                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Registry Screen Mock</p>
-                      <div className="divide-y divide-slate-100 bg-white border border-slate-200 rounded-lg overflow-hidden">
+                    <div className="lg:col-span-7 bg-[#F7F9FD] rounded-xl p-4 border border-[#E2EAF4] space-y-3">
+                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Registry Screen Mock</p>
+                      <div className="divide-y divide-[#E2EAF4] bg-white border border-[#E2EAF4] rounded-xl overflow-hidden">
                         {[
-                          { name: "Sazzad Hossain", class: "Class 10", batch: "Sunday Evening", phone: "+880 1712-345678", id: "ST-2026-004", status: "Active" },
-                          { name: "Tasnim Ara Begum", class: "Class 12", batch: "Friday Morning", phone: "+880 1923-998877", id: "ST-2026-011", status: "Active" },
+                          { name: "Sazzad Hossain", class: "Class 10", batch: "Sunday Evening", phone: "+880 1712-345678", id: "ST-2026-004" },
+                          { name: "Tasnim Ara Begum", class: "Class 12", batch: "Friday Morning", phone: "+880 1923-998877", id: "ST-2026-011" },
                         ].map((mock, i) => (
-                          <div key={i} className="p-3 flex items-center justify-between text-xs hover:bg-slate-50 transition-colors">
+                          <div key={i} className="p-3 flex items-center justify-between text-xs hover:bg-[#F7F9FD] transition-colors">
                             <div>
-                              <p className="font-bold text-slate-800">{mock.name}</p>
-                              <p className="text-[10px] text-slate-400">{mock.id} · {mock.class} ({mock.batch})</p>
+                              <p className="font-bold text-[#1A2E6B]">{mock.name}</p>
+                              <p className="text-[10px] text-gray-400 mt-0.5">{mock.id} · {mock.class} ({mock.batch})</p>
                             </div>
                             <div className="text-right">
-                              <p className="font-medium text-slate-600">{mock.phone}</p>
-                              <span className="inline-block px-1.5 py-0.5 text-[9px] bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-full font-bold">
-                                {mock.status}
-                              </span>
+                              <p className="font-medium text-gray-500">{mock.phone}</p>
+                              <span className="inline-block mt-0.5 px-1.5 py-0.5 text-[9px] bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-full font-bold">Active</span>
                             </div>
                           </div>
                         ))}
@@ -717,29 +605,25 @@ export function LandingClient() {
                 {activeTab === "exams" && (
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                     <div className="lg:col-span-5 space-y-4">
-                      <h3 className="text-xl font-bold text-slate-800">Advanced Results Calculator</h3>
-                      <p className="text-sm text-slate-500 leading-relaxed">
-                        Tutors enter raw test marks and the system automatically compiles pass/fail states, grade metrics, averages, and ranks across all classes and batches.
-                      </p>
-                      <div className="space-y-2">
-                        {[
-                          "Configurable pass marks and grading schemes (A+, A, B, etc.)",
-                          "Automated rank generation based on obtained scores",
-                          "Downloadable CSV result reports & direct-to-guardian SMS dispatch"
-                        ].map((bullet, i) => (
-                          <div key={i} className="flex items-center gap-2 text-xs text-slate-600">
-                            <Check className="w-4 h-4 text-purple-500 flex-shrink-0" />
-                            <span>{bullet}</span>
-                          </div>
-                        ))}
+                      <div className="flex items-center gap-3">
+                        <div className="w-[3px] h-5 rounded-full bg-[#C8922A]" />
+                        <h3 className="text-xl font-bold text-[#1A2E6B]">Advanced Results Calculator</h3>
                       </div>
+                      <p className="text-sm text-gray-500 leading-relaxed">Tutors enter raw marks and the system automatically compiles pass/fail, grade metrics, averages, and ranks across all classes.</p>
+                      <ul className="space-y-2">
+                        {["Configurable pass marks and grading schemes (A+, A, B…)", "Automated rank generation based on obtained scores", "CSV result reports & direct-to-guardian SMS dispatch"].map((b, i) => (
+                          <li key={i} className="flex items-center gap-2 text-xs text-gray-600">
+                            <Check className="w-4 h-4 text-[#3DB8E8] flex-shrink-0" /> {b}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    <div className="lg:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-150 space-y-3">
-                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Exam Results Sheet Mock</p>
-                      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden text-xs">
-                        <table className="w-full text-left border-collapse">
+                    <div className="lg:col-span-7 bg-[#F7F9FD] rounded-xl p-4 border border-[#E2EAF4] space-y-3">
+                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Exam Results Sheet Mock</p>
+                      <div className="bg-white border border-[#E2EAF4] rounded-xl overflow-hidden text-xs">
+                        <table className="w-full text-left">
                           <thead>
-                            <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-400 uppercase">
+                            <tr className="bg-[#F7F9FD] border-b border-[#E2EAF4] text-[10px] font-bold text-gray-400 uppercase">
                               <th className="p-2.5">Student</th>
                               <th className="p-2.5 text-center">Marks</th>
                               <th className="p-2.5 text-center">Grade</th>
@@ -747,20 +631,20 @@ export function LandingClient() {
                               <th className="p-2.5 text-right">Status</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-[#F0F4FC]">
                             {[
-                              { name: "Sazzad Hossain", marks: "85 / 100", grade: "A+", rank: "1st", status: "Passed", statusColor: "text-emerald-600 bg-emerald-55/10" },
-                              { name: "Mustafa Kamal", marks: "74 / 100", grade: "A", rank: "2nd", status: "Passed", statusColor: "text-emerald-600 bg-emerald-55/10" },
-                              { name: "Junaid Ahmed", marks: "31 / 100", grade: "F", rank: "3rd", status: "Failed", statusColor: "text-rose-600 bg-rose-55/10" },
+                              { name: "Sazzad Hossain",  marks: "85/100", grade: "A+", rank: "1st", passed: true },
+                              { name: "Mustafa Kamal",   marks: "74/100", grade: "A",  rank: "2nd", passed: true },
+                              { name: "Junaid Ahmed",    marks: "31/100", grade: "F",  rank: "3rd", passed: false },
                             ].map((mock, i) => (
-                              <tr key={i} className="hover:bg-slate-50">
-                                <td className="p-2.5 font-bold text-slate-800">{mock.name}</td>
-                                <td className="p-2.5 text-center font-mono">{mock.marks}</td>
-                                <td className="p-2.5 text-center"><span className="font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">{mock.grade}</span></td>
-                                <td className="p-2.5 text-center font-bold text-slate-500">{mock.rank}</td>
+                              <tr key={i} className="hover:bg-[#F7F9FD]">
+                                <td className="p-2.5 font-bold text-[#1A2E6B]">{mock.name}</td>
+                                <td className="p-2.5 text-center font-mono text-gray-600">{mock.marks}</td>
+                                <td className="p-2.5 text-center"><span className="font-bold text-[#1A2E6B] bg-[#EEF2FA] px-1.5 py-0.5 rounded">{mock.grade}</span></td>
+                                <td className="p-2.5 text-center font-bold text-gray-400">{mock.rank}</td>
                                 <td className="p-2.5 text-right">
-                                  <span className={`inline-block px-1.5 py-0.5 text-[10px] font-bold rounded ${mock.statusColor}`}>
-                                    {mock.status}
+                                  <span className={`inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-full ${mock.passed ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-red-50 text-red-600 border border-red-100"}`}>
+                                    {mock.passed ? "Passed" : "Failed"}
                                   </span>
                                 </td>
                               </tr>
@@ -775,47 +659,38 @@ export function LandingClient() {
                 {activeTab === "fees" && (
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                     <div className="lg:col-span-5 space-y-4">
-                      <h3 className="text-xl font-bold text-slate-800">Dynamic Ledgers & Dues Tracking</h3>
-                      <p className="text-sm text-slate-500 leading-relaxed">
-                        Never lose track of center revenue. The ledger handles assigning categories (e.g. tuition, model tests), recording partial or full payments, and generating dynamic PDF-ready receipts.
-                      </p>
-                      <div className="space-y-2">
-                        {[
-                          "Monthly recurring billing auto-assignment",
-                          "Support for cash, bank transfers, and mobile banking portals",
-                          "Visual badge coding for unpaid, partial, overdue, and paid states"
-                        ].map((bullet, i) => (
-                          <div key={i} className="flex items-center gap-2 text-xs text-slate-600">
-                            <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                            <span>{bullet}</span>
-                          </div>
-                        ))}
+                      <div className="flex items-center gap-3">
+                        <div className="w-[3px] h-5 rounded-full bg-[#C8922A]" />
+                        <h3 className="text-xl font-bold text-[#1A2E6B]">Dynamic Ledgers & Dues</h3>
                       </div>
+                      <p className="text-sm text-gray-500 leading-relaxed">Never lose track of centre revenue. The ledger handles assigning categories, recording partial or full payments, and generating receipts.</p>
+                      <ul className="space-y-2">
+                        {["Monthly recurring billing auto-assignment", "Cash, bank transfer, and mobile banking support", "Visual badges for unpaid, partial, overdue, paid states"].map((b, i) => (
+                          <li key={i} className="flex items-center gap-2 text-xs text-gray-600">
+                            <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" /> {b}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    <div className="lg:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-150 space-y-3">
-                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Student Billing Ledger Mock</p>
-                      <div className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3 text-xs">
-                        <div className="flex items-center justify-between font-bold text-slate-800 border-b border-slate-100 pb-2">
+                    <div className="lg:col-span-7 bg-[#F7F9FD] rounded-xl p-4 border border-[#E2EAF4] space-y-3">
+                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Student Billing Ledger Mock</p>
+                      <div className="bg-white border border-[#E2EAF4] rounded-xl p-4 space-y-3 text-xs">
+                        <div className="flex items-center justify-between font-bold text-[#1A2E6B] border-b border-[#E2EAF4] pb-2">
                           <span>Tuition Fee — June 2026</span>
-                          <span className="text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded text-[10px]">PAID</span>
+                          <span className="text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full text-[10px]">PAID</span>
                         </div>
-                        <div className="grid grid-cols-2 gap-y-2 text-slate-500">
-                          <div>
-                            <p className="text-[10px]">Assigned Amount</p>
-                            <p className="font-bold text-slate-800">৳3,000</p>
-                          </div>
-                          <div>
-                            <p className="text-[10px]">Payment Method</p>
-                            <p className="font-bold text-slate-800">Mobile Banking (bKash)</p>
-                          </div>
-                          <div>
-                            <p className="text-[10px]">Paid Date</p>
-                            <p className="font-bold text-slate-800">June 08, 2026</p>
-                          </div>
-                          <div>
-                            <p className="text-[10px]">Receipt Number</p>
-                            <p className="font-bold text-slate-800 font-mono">REC-63910</p>
-                          </div>
+                        <div className="grid grid-cols-2 gap-y-3 text-gray-500">
+                          {[
+                            { label: "Assigned Amount", val: "৳3,000" },
+                            { label: "Payment Method",  val: "bKash" },
+                            { label: "Paid Date",        val: "June 08, 2026" },
+                            { label: "Receipt Number",   val: "REC-63910" },
+                          ].map(r => (
+                            <div key={r.label}>
+                              <p className="text-[10px] text-gray-400">{r.label}</p>
+                              <p className="font-bold text-[#1A2E6B] mt-0.5">{r.val}</p>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     </div>
@@ -825,36 +700,32 @@ export function LandingClient() {
                 {activeTab === "access" && (
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                     <div className="lg:col-span-5 space-y-4">
-                      <h3 className="text-xl font-bold text-slate-800">Granular Security & Logging</h3>
-                      <p className="text-sm text-slate-500 leading-relaxed">
-                        St. Philipe Academic handles security with 7 access levels. The system log tracks admin operations to ensure accountability.
-                      </p>
-                      <div className="space-y-2">
-                        {[
-                          "Defined roles: Super Admin, Admin, Accountant, Teacher, Read-Only, etc.",
-                          "Tamper-proof backend log of creation, editing, and deletion operations",
-                          "Controlled permissions block unauthorized modifications"
-                        ].map((bullet, i) => (
-                          <div key={i} className="flex items-center gap-2 text-xs text-slate-600">
-                            <Check className="w-4 h-4 text-rose-500 flex-shrink-0" />
-                            <span>{bullet}</span>
-                          </div>
-                        ))}
+                      <div className="flex items-center gap-3">
+                        <div className="w-[3px] h-5 rounded-full bg-[#C8922A]" />
+                        <h3 className="text-xl font-bold text-[#1A2E6B]">Granular Security & Logging</h3>
                       </div>
+                      <p className="text-sm text-gray-500 leading-relaxed">St. Philipe Academic handles security with 7 access levels. The system log tracks admin operations to ensure accountability.</p>
+                      <ul className="space-y-2">
+                        {["Roles: Super Admin, Admin, Accountant, Teacher, Read-Only…", "Tamper-proof log of creation, editing, and deletion", "Controlled permissions block unauthorised modifications"].map((b, i) => (
+                          <li key={i} className="flex items-center gap-2 text-xs text-gray-600">
+                            <Check className="w-4 h-4 text-rose-500 flex-shrink-0" /> {b}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    <div className="lg:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-150 space-y-3">
-                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Access Controls Panel Mock</p>
-                      <div className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-2.5 text-xs">
+                    <div className="lg:col-span-7 bg-[#F7F9FD] rounded-xl p-4 border border-[#E2EAF4] space-y-3">
+                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Access Controls Panel Mock</p>
+                      <div className="bg-white border border-[#E2EAF4] rounded-xl p-4 space-y-3 text-xs">
                         {[
-                          { role: "SUPER_ADMIN", desc: "Full database read/write/delete permissions" },
-                          { role: "ACCOUNTANT", desc: "Access fee ledgers, reports, and billing data" },
-                          { role: "TEACHER", desc: "View student lists and input exam result scores" },
+                          { role: "SUPER_ADMIN",  desc: "Full database read/write/delete permissions" },
+                          { role: "ACCOUNTANT",   desc: "Access fee ledgers, reports, and billing data" },
+                          { role: "TEACHER",      desc: "View student lists and input exam result scores" },
                         ].map((priv, idx) => (
                           <div key={idx} className="flex items-start gap-3">
                             <span className="bg-[#1A2E6B] text-white px-2 py-0.5 rounded text-[9px] font-mono font-bold w-24 text-center flex-shrink-0 mt-0.5">
                               {priv.role}
                             </span>
-                            <p className="text-slate-600">{priv.desc}</p>
+                            <p className="text-gray-500">{priv.desc}</p>
                           </div>
                         ))}
                       </div>
@@ -867,60 +738,91 @@ export function LandingClient() {
         </div>
       </section>
 
-      {/* Modern Call to Action (CTA) */}
-      <section className="relative z-10 py-16 sm:py-24 bg-gradient-to-r from-[#1A2E6B] to-[#3DB8E8] text-white overflow-hidden">
-        {/* Subtle geometric circles */}
-        <div className="absolute top-1/2 left-0 -translate-y-1/2 w-64 h-64 bg-white/5 rounded-full blur-2xl pointer-events-none" />
-        <div className="absolute top-0 right-10 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
+      {/* ── CTA ──────────────────────────────────────────────── */}
+      <section className="relative z-10 py-20 sm:py-28 bg-[#1A2E6B] text-white overflow-hidden">
+        {/* Decorative elements */}
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute top-1/2 -translate-y-1/2 left-[-100px] w-80 h-80 rounded-full border border-white/5" />
+          <div className="absolute top-1/2 -translate-y-1/2 left-[-60px]  w-56 h-56 rounded-full border border-white/5" />
+          <div className="absolute top-[-80px] right-[-80px] w-80 h-80 rounded-full border border-white/5" />
+          <div className="absolute bottom-[-60px] right-[10%] w-64 h-64 rounded-full bg-[#3DB8E8]/8 blur-3xl" />
+          <div className="absolute top-[20%] left-[30%] w-48 h-48 rounded-full bg-[#C8922A]/8 blur-2xl" />
+        </div>
 
         <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          whileInView={{ opacity: 1, scale: 1 }}
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.7, ease: "easeOut" }}
           className="max-w-4xl mx-auto px-6 text-center space-y-8 relative z-10"
         >
+          {/* Gold accent bar */}
+          <div className="flex justify-center">
+            <div className="w-12 h-[3px] rounded-full bg-[#C8922A]" />
+          </div>
+
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
             Ready To Streamline Your Institution?
           </h2>
-          <p className="text-white/80 max-w-xl mx-auto text-base sm:text-lg leading-relaxed">
-            Register students, schedule exam modules, generate receipts, and broadcast updates to guardians. Get started with St. Philipe Academic management portal.
+          <p className="text-white/70 max-w-xl mx-auto text-base sm:text-lg leading-relaxed">
+            Register students, schedule exams, generate receipts, and broadcast updates to guardians. Everything in one place.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 bg-white text-[#1A2E6B] font-bold px-8 py-3.5 rounded-xl hover:bg-slate-50 transition-colors shadow-lg shadow-black/10 text-sm"
+              className="group inline-flex items-center gap-2 bg-[#C8922A] hover:bg-[#b07e24] text-white font-bold px-8 py-3.5 rounded-xl shadow-lg shadow-[#C8922A]/20 hover:shadow-[#C8922A]/40 hover:-translate-y-0.5 transition-all duration-200 text-sm"
             >
-              <Users className="w-4 h-4 text-[#3DB8E8]" />
-              <span>Login to Dashboard</span>
+              <Users className="w-4 h-4" />
+              Login to Dashboard
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </Link>
+            <a
+              href="#features"
+              className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold px-6 py-3.5 rounded-xl transition-all text-sm"
+            >
+              Explore Features
+            </a>
           </div>
         </motion.div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-12 relative z-10 border-t border-slate-850">
-        <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-          <div className="md:col-span-6 space-y-4">
+      {/* ── Footer ───────────────────────────────────────────── */}
+      <footer className="bg-[#0B1629] text-slate-400 py-12 relative z-10 border-t border-white/5">
+        <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+          <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-white/5 p-1 flex items-center justify-center">
-                <BookOpen className="w-4 h-4 text-[#3DB8E8]" />
+              <Image
+                src="/St-philipes-main-logo.png"
+                alt="St. Philipe"
+                width={36}
+                height={36}
+                className="w-9 h-9 object-contain opacity-90"
+              />
+              <div>
+                <p className="text-white text-sm font-bold tracking-tight">St. Philipe Academic</p>
+                <p className="text-[10px] text-[#3DB8E8]/70 font-semibold tracking-wider uppercase mt-0.5">Management System</p>
               </div>
-              <p className="text-white text-sm font-bold tracking-tight">St. Philipe Academic</p>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed max-w-sm">
-              Unleash Your Potential, Illuminate Your Path. High-fidelity school operations and messaging engine designed for educators in St. Philipe Coaching Centre.
+              Unleash Your Potential, Illuminate Your Path. High-fidelity school operations and messaging engine for coaching centres.
             </p>
           </div>
-          <div className="md:col-span-6 md:text-right space-y-2">
+
+          <div className="md:text-right space-y-2">
             <p className="text-xs text-slate-500">
-              © {new Date().getFullYear()} St. Philipe Academic. All rights reserved. <br className="md:hidden" />
-              Developed by <a href="https://hasan0481.netlify.app/" target="_blank" rel="noopener noreferrer" className="text-[#3DB8E8] hover:underline font-semibold">Mahamudul Hasan</a>
+              © 2026 St. Philipe Academic. All rights reserved.
             </p>
-            <p className="text-[10px] text-slate-600 font-mono">Build v2.4.1 · Verified SSL Secured Portal</p>
+            <p className="text-xs text-slate-500">
+              Developed by{" "}
+              <a href="https://hasan0481.netlify.app/" target="_blank" rel="noopener noreferrer" className="text-[#3DB8E8] hover:underline font-semibold">
+                Mahamudul Hasan
+              </a>
+            </p>
+            <p className="text-[10px] text-slate-600 font-mono">Build v2.4.1 · SSL Secured</p>
           </div>
         </div>
       </footer>
+
     </div>
   )
 }
