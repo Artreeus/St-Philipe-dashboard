@@ -7,6 +7,8 @@ import { ResultListClient } from "./ResultListClient"
 interface SearchParams {
   classId?: string
   status?: string
+  dateFrom?: string
+  dateTo?: string
   page?: string
 }
 
@@ -17,12 +19,23 @@ export default async function ResultPage({ searchParams }: { searchParams: Promi
   const params = await searchParams
   const classId = params.classId ? Number(params.classId) : undefined
   const status = params.status as any ?? undefined
+  const dateFrom = params.dateFrom ?? undefined
+  const dateTo = params.dateTo ?? undefined
   const page = Math.max(1, Number(params.page ?? "1"))
   const limit = 20
 
   const where: any = { orgId }
   if (classId) where.classId = classId
   if (status) where.status = status
+  if (dateFrom || dateTo) {
+    where.examDate = {}
+    if (dateFrom) where.examDate.gte = new Date(dateFrom)
+    if (dateTo) {
+      const end = new Date(dateTo)
+      end.setHours(23, 59, 59, 999)
+      where.examDate.lte = end
+    }
+  }
 
   const [exams, total, classes] = await Promise.all([
     prisma.exam.findMany({
@@ -59,6 +72,8 @@ export default async function ResultPage({ searchParams }: { searchParams: Promi
         classes={classes}
         currentClassId={classId}
         currentStatus={params.status}
+        currentDateFrom={dateFrom}
+        currentDateTo={dateTo}
       />
     </div>
   )

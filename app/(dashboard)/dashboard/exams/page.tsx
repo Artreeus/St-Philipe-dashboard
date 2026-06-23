@@ -12,6 +12,8 @@ interface SearchParams {
   batchId?: string
   status?: string
   type?: string
+  dateFrom?: string
+  dateTo?: string
   page?: string
 }
 
@@ -24,6 +26,8 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
   const batchId = params.batchId ? Number(params.batchId) : undefined
   const status = params.status as any ?? undefined
   const type = params.type as any ?? undefined
+  const dateFrom = params.dateFrom ?? undefined
+  const dateTo = params.dateTo ?? undefined
   const page = Math.max(1, Number(params.page ?? "1"))
   const limit = 20
 
@@ -32,6 +36,15 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
   if (batchId) where.batchId = batchId
   if (status) where.status = status
   if (type) where.type = type
+  if (dateFrom || dateTo) {
+    where.examDate = {}
+    if (dateFrom) where.examDate.gte = new Date(dateFrom)
+    if (dateTo) {
+      const end = new Date(dateTo)
+      end.setHours(23, 59, 59, 999)
+      where.examDate.lte = end
+    }
+  }
 
   const [exams, total, classes] = await Promise.all([
     prisma.exam.findMany({
@@ -76,6 +89,8 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
         currentBatchId={batchId}
         currentStatus={params.status}
         currentType={params.type}
+        currentDateFrom={dateFrom}
+        currentDateTo={dateTo}
       />
     </div>
   )

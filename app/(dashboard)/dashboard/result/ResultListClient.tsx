@@ -25,6 +25,8 @@ interface Props {
   classes: { id: number; name: string }[]
   currentClassId?: number
   currentStatus?: string
+  currentDateFrom?: string
+  currentDateTo?: string
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -44,7 +46,7 @@ const STATUS_ACTIONS: Record<string, string> = {
   ARCHIVED: "View Results",
 }
 
-export function ResultListClient({ exams, total, page, pages, classes, currentClassId, currentStatus }: Props) {
+export function ResultListClient({ exams, total, page, pages, classes, currentClassId, currentStatus, currentDateFrom, currentDateTo }: Props) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -64,6 +66,7 @@ export function ResultListClient({ exams, total, page, pages, classes, currentCl
   }
 
   const selCls = "pl-3 pr-9 py-2.5 text-sm rounded-lg border border-gray-300 bg-white text-gray-900 font-medium appearance-none cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-[#3DB8E8]/40 focus:border-[#3DB8E8] hover:border-gray-400"
+  const dateCls = "px-3 py-2.5 text-sm rounded-lg border border-gray-300 bg-white text-gray-900 font-medium cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-[#3DB8E8]/40 focus:border-[#3DB8E8] hover:border-gray-400"
   const chevron = <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5"><svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg></div>
 
   return (
@@ -82,6 +85,14 @@ export function ResultListClient({ exams, total, page, pages, classes, currentCl
             <option value="PUBLISHED">Published — Send SMS</option>
             <option value="ARCHIVED">Archived</option>
           </select>{chevron}</div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-gray-400 whitespace-nowrap">From</span>
+            <input type="date" value={currentDateFrom ?? ""} onChange={e => updateFilter("dateFrom", e.target.value)} className={dateCls} />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-gray-400 whitespace-nowrap">To</span>
+            <input type="date" value={currentDateTo ?? ""} onChange={e => updateFilter("dateTo", e.target.value)} className={dateCls} />
+          </div>
         </div>
       </div>
 
