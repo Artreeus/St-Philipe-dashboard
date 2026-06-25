@@ -12,6 +12,8 @@ export async function GET(req: NextRequest) {
   const batchId = searchParams.get("batchId") ? Number(searchParams.get("batchId")) : undefined
   const status = searchParams.get("status") as any ?? undefined
   const type = searchParams.get("type") as any ?? undefined
+  const dateFrom = searchParams.get("dateFrom") ?? undefined
+  const dateTo = searchParams.get("dateTo") ?? undefined
   const page = Math.max(1, Number(searchParams.get("page") ?? "1"))
   const limit = 20
 
@@ -20,6 +22,15 @@ export async function GET(req: NextRequest) {
   if (batchId) where.batchId = batchId
   if (status) where.status = status
   if (type) where.type = type
+  if (dateFrom || dateTo) {
+    where.examDate = {}
+    if (dateFrom) where.examDate.gte = new Date(dateFrom)
+    if (dateTo) {
+      const end = new Date(dateTo)
+      end.setHours(23, 59, 59, 999)
+      where.examDate.lte = end
+    }
+  }
 
   const [exams, total] = await Promise.all([
     prisma.exam.findMany({
