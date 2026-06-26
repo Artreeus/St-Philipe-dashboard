@@ -101,9 +101,18 @@ export default function UnauthorizedPage() {
       <footer className="bg-white border-t border-[#E2EAF4] py-3 px-6">
         <div className="max-w-6xl mx-auto flex items-center justify-between text-[10px] text-gray-400 font-mono">
           <span>© 2026 St. Philipe Academic. All rights reserved.</span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            SSL Encrypted Portal
+          <span className="flex items-center gap-3">
+            <span>
+              Developed by{" "}
+              <a href="https://hasan0481.netlify.app/" target="_blank" rel="noopener noreferrer"
+                className="text-gray-500 hover:text-[#1A2E6B] font-semibold transition-colors not-italic">
+                Mahamudul Hasan
+              </a>
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              SSL Encrypted
+            </span>
           </span>
         </div>
       </footer>

@@ -282,6 +282,13 @@ export default function LoginPage() {
             <p className="text-[10px] text-gray-400">
               Authorized access only. All logins are audited and logged.
             </p>
+            <p className="text-[10px] text-gray-400">
+              Developed by{" "}
+              <a href="https://hasan0481.netlify.app/" target="_blank" rel="noopener noreferrer"
+                className="text-[#1A2E6B]/60 hover:text-[#1A2E6B] font-semibold transition-colors">
+                Mahamudul Hasan
+              </a>
+            </p>
           </div>
         </div>
       </div>
