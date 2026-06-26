@@ -576,23 +576,71 @@ export default function FeaturesGuidePage() {
 
       </main>
 
+      {/* Enrollment CTA */}
+      <div className="relative z-10 max-w-6xl mx-auto px-6 mt-8 mb-0">
+        <div className="bg-[#1A2E6B] rounded-3xl p-8 sm:p-10 text-white text-center relative overflow-hidden">
+          <div className="absolute inset-0 pointer-events-none">
+            <div className="absolute top-[-20%] right-[-5%] w-[300px] h-[300px] rounded-full bg-[#3DB8E8]/10 blur-[80px]" />
+            <div className="absolute bottom-[-20%] left-[-5%] w-[300px] h-[300px] rounded-full bg-[#C8922A]/10 blur-[80px]" />
+            <div
+              className="absolute inset-0 opacity-[0.025]"
+              style={{
+                backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
+                backgroundSize: "40px 40px",
+              }}
+            />
+          </div>
+          <div className="relative z-10 space-y-5 max-w-xl mx-auto">
+            <span className="inline-block bg-[#C8922A]/15 border border-[#C8922A]/30 text-[#C8922A] text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full">
+              Enrollment Open
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Ready to Join St. Philipe Academic?
+            </h2>
+            <p className="text-white/60 text-sm leading-relaxed">
+              Explore our SSC and HSC programmes, meet our expert faculty, and secure your child&apos;s place in the upcoming academic year.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <Link
+                href="/"
+                className="flex items-center gap-2 bg-[#C8922A] hover:bg-[#b07e24] text-white font-semibold px-6 py-3 rounded-xl shadow-md shadow-black/20 transition-all hover:-translate-y-0.5 text-sm"
+              >
+                Visit Main Site <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/login"
+                className="flex items-center gap-2 bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold px-6 py-3 rounded-xl transition-all text-sm"
+              >
+                Staff Portal →
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-12 border-t border-slate-850 relative z-10 mt-16">
+      <footer className="bg-slate-900 text-slate-400 py-10 border-t border-slate-800/60 relative z-10 mt-14">
+        <div className="h-[2px] absolute top-0 left-0 right-0 bg-gradient-to-r from-transparent via-[#C8922A]/40 to-transparent" />
         <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-          <div className="md:col-span-6 space-y-4">
+          <div className="md:col-span-7 space-y-3">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-white/5 p-1 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 p-1.5 flex items-center justify-center">
                 <BookOpen className="w-4 h-4 text-[#3DB8E8]" />
               </div>
               <p className="text-white text-sm font-bold tracking-tight">St. Philipe Academic</p>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed max-w-sm">
-              Unleash Your Potential, Illuminate Your Path. High-fidelity school operations and messaging engine designed for educators in St. Philipe Coaching Centre.
+              High-fidelity management portal for student registries, exam results, billing, and SMS communications.
             </p>
           </div>
-          <div className="md:col-span-6 md:text-right space-y-2">
-            <p className="text-xs text-slate-500">© {new Date().getFullYear()} St. Philipe Academic. All rights reserved.</p>
-            <p className="text-[10px] text-slate-600 font-mono">Build v2.4.1 · Verified SSL Secured Portal</p>
+          <div className="md:col-span-5 md:text-right space-y-2">
+            <p className="text-xs text-slate-500">© 2026 St. Philipe Academic. All rights reserved.</p>
+            <p className="text-[10px] text-slate-600 font-mono">Build v2.4.1 · SSL Secured</p>
+            <div className="flex items-center justify-end gap-3 pt-1">
+              <Link href="/" className="text-[11px] text-slate-500 hover:text-[#3DB8E8] transition-colors font-medium">Home</Link>
+              <span className="text-slate-700">·</span>
+              <Link href="/login" className="text-[11px] text-slate-500 hover:text-[#3DB8E8] transition-colors font-medium">Staff Login</Link>
+            </div>
           </div>
         </div>
       </footer>

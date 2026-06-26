@@ -137,10 +137,15 @@ export default function LoginPage() {
         {/* Status bar */}
         <div className="relative z-10 flex items-center justify-between text-[10px] text-white/25 font-mono border-t border-white/[0.06] pt-4">
           <span>St. Philipe Academic Portal v2.4</span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            SSL Encrypted
-          </span>
+          <div className="flex items-center gap-3">
+            <Link href="/features" className="text-white/25 hover:text-white/60 transition-colors underline underline-offset-2">
+              Features Guide
+            </Link>
+            <span className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              SSL Encrypted
+            </span>
+          </div>
         </div>
       </div>
 
@@ -259,12 +264,21 @@ export default function LoginPage() {
 
           {/* Footer links */}
           <div className="text-center space-y-2">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-xs text-[#1A2E6B]/50 hover:text-[#1A2E6B] font-semibold transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" /> Back to main site
-            </Link>
+            <div className="flex items-center justify-center gap-4">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs text-[#1A2E6B]/50 hover:text-[#1A2E6B] font-semibold transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Back to main site
+              </Link>
+              <span className="text-[#E2EAF4]">|</span>
+              <Link
+                href="/features"
+                className="inline-flex items-center gap-1 text-xs text-[#1A2E6B]/40 hover:text-[#1A2E6B] font-semibold transition-colors"
+              >
+                Features Guide →
+              </Link>
+            </div>
             <p className="text-[10px] text-gray-400">
               Authorized access only. All logins are audited and logged.
             </p>

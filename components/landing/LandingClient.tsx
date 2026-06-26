@@ -27,113 +27,147 @@ const NAV_LINKS = [
 ]
 
 const STATS = [
-  { value: "12+",   label: "Years of Excellence",  icon: Award,   color: "text-[#C8922A]",  bg: "bg-[#C8922A]/10" },
-  { value: "1,200+", label: "Students Enrolled",   icon: Users,   color: "text-[#3DB8E8]",  bg: "bg-[#3DB8E8]/10" },
-  { value: "99.8%", label: "Board Pass Rate",       icon: Trophy,  color: "text-emerald-500", bg: "bg-emerald-500/10" },
-  { value: "287+",  label: "GPA 5.0 Achievers",    icon: Star,    color: "text-[#C8922A]",  bg: "bg-[#C8922A]/10" },
+  { value: "12+",    label: "Years of Excellence",        icon: Award,   color: "text-[#C8922A]",   bg: "bg-[#C8922A]/10" },
+  { value: "600+",   label: "Students Enrolled",          icon: Users,   color: "text-[#3DB8E8]",   bg: "bg-[#3DB8E8]/10" },
+  { value: "98%+",   label: "Annual Pass Rate",           icon: Trophy,  color: "text-emerald-500", bg: "bg-emerald-500/10" },
+  { value: "Cl. 3–8", label: "English & Bangla Medium",  icon: Star,    color: "text-[#C8922A]",   bg: "bg-[#C8922A]/10" },
 ]
 
 const WHY_US = [
-  { icon: GraduationCap, title: "Expert Faculty",         desc: "Subject specialists with 10+ years of proven board-exam teaching experience and deep curriculum knowledge." },
+  { icon: GraduationCap, title: "Expert Faculty",         desc: "Subject specialists with 10+ years of teaching experience and deep knowledge of both Bangla Medium and English Medium curricula." },
   { icon: Users,          title: "Small Batch Sizes",     desc: "Maximum 25 students per batch so every student gets personal attention and can ask questions freely." },
-  { icon: Target,         title: "Result-Oriented",       desc: "Weekly tests, monthly mock exams, and detailed teacher feedback create consistent, measurable improvement." },
+  { icon: Target,         title: "Result-Oriented",       desc: "Weekly tests, monthly mock exams, and detailed teacher feedback create consistent, measurable improvement throughout the year." },
   { icon: MessageSquare,  title: "Guardian SMS Alerts",   desc: "Parents receive instant SMS notifications for exam results, attendance flags, and fee reminders." },
-  { icon: Clock,          title: "Flexible Scheduling",   desc: "Morning, evening, and Friday-only batches accommodate every student's personal timetable." },
-  { icon: BarChart3,      title: "Progress Tracking",     desc: "Detailed performance analytics help identify and address weak subjects before board exams." },
+  { icon: Clock,          title: "Flexible Scheduling",   desc: "Morning and evening batches accommodate every student's school timetable across all class levels." },
+  { icon: BarChart3,      title: "Progress Tracking",     desc: "Detailed performance analytics help identify and address weak subjects so students stay ahead all year long." },
 ]
 
 const COURSES = [
   {
-    id: "junior",
-    level: "Junior Section",
-    grades: "Class VI – VIII",
-    badge: "Foundation",
+    id: "bn-primary",
+    level: "Bangla Medium",
+    grades: "Class III – V",
+    badge: "Primary",
     accent: "#3DB8E8",
     tagCls: "bg-[#3DB8E8]/10 text-[#3DB8E8] border-[#3DB8E8]/25",
     barCls: "bg-[#3DB8E8]",
     subjects: [
-      "Mathematics", "English (Grammar & Composition)", "Bangla",
-      "General Science", "Social Studies", "ICT Basics",
+      "Bangla (Sahityo & Byakaran)",
+      "English",
+      "Mathematics",
+      "Primary Science",
+      "Bangladesh & Global Studies",
+      "Religion (Islamic / Hindu)",
     ],
     batches: [
-      { label: "Morning", time: "7:00 – 9:00 AM", days: "Sat – Thu" },
-      { label: "Evening", time: "4:00 – 6:00 PM", days: "Sat – Thu" },
+      { label: "Morning", time: "7:30 – 9:00 AM", days: "Sat – Thu" },
+      { label: "Evening", time: "4:00 – 5:30 PM", days: "Sat – Thu" },
     ],
-    fee: "৳1,500 / month",
-    desc: "Builds a solid academic foundation for junior secondary students — focusing on concept clarity and strong exam habits.",
+    fee: "৳1,200 / month",
+    desc: "Foundational coaching for Bangla Medium primary students — building strong basics in core subjects and nurturing disciplined study habits from an early age.",
   },
   {
-    id: "ssc",
-    level: "SSC Programme",
-    grades: "Class IX – X",
-    badge: "Board Exam",
+    id: "bn-junior",
+    level: "Bangla Medium",
+    grades: "Class VI – VIII",
+    badge: "Junior",
     accent: "#1A2E6B",
     tagCls: "bg-[#1A2E6B]/10 text-[#1A2E6B] border-[#1A2E6B]/25",
     barCls: "bg-[#1A2E6B]",
     subjects: [
-      "Physics", "Chemistry", "Biology / Humanities",
-      "Higher Math / Economics", "English (1st & 2nd Paper)",
-      "Bangla (1st & 2nd Paper)", "ICT",
+      "Bangla (1st & 2nd Paper)",
+      "English (1st & 2nd Paper)",
+      "Mathematics",
+      "General Science",
+      "Bangladesh & World Civilization",
+      "Religion",
+      "ICT",
     ],
     batches: [
-      { label: "Morning",  time: "7:00 – 9:30 AM",    days: "Sat – Thu" },
-      { label: "Friday",   time: "9:00 AM – 1:00 PM",  days: "Friday only" },
+      { label: "Morning", time: "7:00 – 9:00 AM", days: "Sat – Thu" },
+      { label: "Evening", time: "4:30 – 6:30 PM", days: "Sat – Thu" },
     ],
-    fee: "৳2,500 / month",
-    desc: "Intensive preparation for SSC Science and Humanities streams — full syllabus coverage with a structured mock-exam series.",
+    fee: "৳1,500 / month",
+    desc: "Comprehensive coaching for Bangla Medium junior secondary students — full syllabus coverage with weekly tests, mock exams, and focused subject-by-subject feedback.",
   },
   {
-    id: "hsc",
-    level: "HSC Programme",
-    grades: "Class XI – XII",
-    badge: "Advanced",
+    id: "en-primary",
+    level: "English Medium",
+    grades: "Class 3 – 5",
+    badge: "Primary",
     accent: "#C8922A",
     tagCls: "bg-[#C8922A]/10 text-[#C8922A] border-[#C8922A]/25",
     barCls: "bg-[#C8922A]",
     subjects: [
-      "Physics", "Chemistry", "Biology / Higher Math",
-      "English (1st & 2nd Paper)", "Bangla (1st & 2nd Paper)",
-      "ICT", "Statistics",
+      "English (Language Arts)",
+      "Mathematics",
+      "Science",
+      "Social Studies",
+      "Bengali (2nd Language)",
+      "ICT Basics",
     ],
     batches: [
-      { label: "Morning",  time: "8:00 – 10:30 AM", days: "Sat – Thu" },
-      { label: "Evening",  time: "5:00 – 7:30 PM",  days: "Sat – Thu" },
+      { label: "Morning", time: "8:00 – 9:30 AM", days: "Sat – Thu" },
+      { label: "Evening", time: "4:00 – 5:30 PM", days: "Sat – Thu" },
     ],
-    fee: "৳3,000 / month",
-    desc: "Advanced coaching for HSC Science, Humanities, and Business streams with complete board curriculum and intensive exam simulation.",
+    fee: "৳1,800 / month",
+    desc: "Tailored coaching for English Medium primary students — curriculum-aligned support that strengthens core academic skills in a focused, small-group setting.",
+  },
+  {
+    id: "en-junior",
+    level: "English Medium",
+    grades: "Class 6 – 8",
+    badge: "Junior",
+    accent: "#C8922A",
+    tagCls: "bg-[#C8922A]/10 text-[#C8922A] border-[#C8922A]/25",
+    barCls: "bg-[#C8922A]",
+    subjects: [
+      "English (Literature & Language)",
+      "Mathematics / Additional Math",
+      "Science (Physics, Chemistry, Biology)",
+      "Social Studies & Geography",
+      "Bengali",
+      "ICT",
+    ],
+    batches: [
+      { label: "Morning", time: "7:30 – 9:30 AM", days: "Sat – Thu" },
+      { label: "Evening", time: "5:00 – 7:00 PM", days: "Sat – Thu" },
+    ],
+    fee: "৳2,000 / month",
+    desc: "In-depth coaching for English Medium junior students — structured mock tests, detailed feedback, and exam technique training aligned with the school curriculum.",
   },
 ]
 
 const TOPPERS = [
-  { name: "Sazzad Hossain",   result: "GPA 5.00", exam: "SSC 2025",  subject: "Science" },
-  { name: "Nasrin Akter",     result: "GPA 5.00", exam: "HSC 2024",  subject: "Science" },
-  { name: "Farhan Mahmud",    result: "GPA 4.94", exam: "SSC 2025",  subject: "Humanities" },
-  { name: "Tasnim Ara",       result: "GPA 5.00", exam: "SSC 2024",  subject: "Science" },
-  { name: "Imran Hossain",    result: "GPA 5.00", exam: "HSC 2023",  subject: "Science" },
-  { name: "Marufa Begum",     result: "GPA 4.83", exam: "HSC 2024",  subject: "Humanities" },
+  { name: "Sazzad Hossain",  result: "A+", exam: "Annual 2025", subject: "Class VIII · BM" },
+  { name: "Nasrin Akter",    result: "A+", exam: "Annual 2025", subject: "Class VIII · EM" },
+  { name: "Farhan Mahmud",   result: "A+", exam: "Annual 2024", subject: "Class VII · BM" },
+  { name: "Tasnim Ara",      result: "A+", exam: "Annual 2025", subject: "Class VI · EM" },
+  { name: "Imran Hossain",   result: "A+", exam: "Annual 2024", subject: "Class V · BM" },
+  { name: "Marufa Begum",    result: "A",  exam: "Annual 2025", subject: "Class VII · EM" },
 ]
 
 const STEPS = [
   { step: "01", title: "Call or Visit",        desc: "Reach out by phone or visit our centre to learn about current batches, fees, and availability.", icon: Phone },
-  { step: "02", title: "Academic Counseling",  desc: "Our advisors assess the student's current level and recommend the most suitable programme.", icon: BookOpen },
+  { step: "02", title: "Academic Counseling",  desc: "Our advisors assess the student's current level and recommend the most suitable programme and medium track.", icon: BookOpen },
   { step: "03", title: "Enrollment",           desc: "Complete the form, submit your documents, confirm your batch, and make your first payment.", icon: ClipboardList },
   { step: "04", title: "Begin Your Journey",   desc: "Receive your timetable and study materials. Learning starts on day one.", icon: Zap },
 ]
 
 const TESTIMONIALS = [
-  { name: "Sazzad Hossain",   batch: "SSC Science 2025",   result: "GPA 5.00", quote: "St. Philipe Academic completely transformed my preparation. The teachers are exceptional and the weekly tests kept me on track. I couldn't have achieved GPA 5.0 without their guidance." },
-  { name: "Nasrin Akter",     batch: "HSC Science 2024",   result: "GPA 5.00", quote: "The best coaching centre I've attended. Small batches meant I could freely ask questions. My Chemistry score jumped from 60 to 92 within three months of joining." },
-  { name: "Mrs. Razia Begum", batch: "Parent · SSC 2025",  result: "Trusted",  quote: "The SMS notification system keeps me informed about my daughter's results and fees instantly. A very professional and transparent institution — I trust them fully." },
-  { name: "Farhan Mahmud",    batch: "SSC Humanities 2025", result: "GPA 4.94", quote: "Joining St. Philipe was the best decision of my academic career. The structured mock exams and detailed feedback made the actual board exam feel straightforward." },
+  { name: "Sazzad Hossain",   batch: "Class VIII · Bangla Medium",  result: "A+",     quote: "St. Philipe Academic completely transformed my preparation. The teachers are exceptional and the weekly tests kept me on track. I couldn't have done so well in my annual exams without their guidance." },
+  { name: "Nasrin Akter",     batch: "Class VIII · English Medium",  result: "A+",     quote: "The best coaching centre I have attended. Small batches meant I could freely ask questions. My Maths score jumped from 60 to 92 within three months of joining." },
+  { name: "Mrs. Razia Begum", batch: "Parent · Class VI",            result: "Trusted", quote: "The SMS notification system keeps me informed about my daughter's results and fees instantly. A very professional and transparent institution — I trust them fully." },
+  { name: "Farhan Mahmud",    batch: "Class VII · Bangla Medium",    result: "A+",     quote: "Joining St. Philipe was the best decision of my academic career. The structured mock exams and detailed feedback made the actual school exams feel straightforward." },
 ]
 
 const FAQS = [
-  { q: "What levels and programmes do you offer?",                a: "We offer coaching for Junior Section (Class VI–VIII), SSC (Class IX–X), and HSC (Class XI–XII) across Science, Humanities, and Business studies streams." },
-  { q: "How many students are in each batch?",                    a: "We maintain a strict maximum of 25 students per batch to ensure personal attention from teachers and a productive, focused learning environment for every student." },
-  { q: "What are the monthly tuition fees?",                      a: "Fees range from ৳1,500/month for Junior Section to ৳3,000/month for HSC. Fees are charged monthly. Please contact us for a detailed breakdown and any available concessions." },
-  { q: "Are weekend or crash course batches available?",          a: "Yes. We offer Friday-only batches for SSC students and special pre-board crash courses before board examinations. Contact us for the current schedule." },
-  { q: "How are students and parents kept informed?",             a: "We use a dedicated SMS notification system to instantly update guardians with exam results, attendance alerts, fee reminders, and important centre announcements." },
-  { q: "What documents are required for enrollment?",             a: "Students should bring their most recent report card or mark sheet, one passport-size photograph, and a parent or guardian's contact number. Some programmes may require previous year's marksheets." },
+  { q: "What levels and programmes do you offer?",                     a: "We offer coaching for Class III to Class VIII, covering both Bangla Medium and English Medium curricula. Each programme is tailored to the specific syllabus and class level." },
+  { q: "How many students are in each batch?",                         a: "We maintain a strict maximum of 25 students per batch to ensure personal attention from teachers and a productive, focused learning environment for every student." },
+  { q: "What are the monthly tuition fees?",                           a: "Fees range from ৳1,200/month for Bangla Medium Primary to ৳2,000/month for English Medium Junior. Please contact us for a detailed breakdown and available concessions." },
+  { q: "Do you teach both Bangla Medium and English Medium students?", a: "Yes. We have dedicated sections for both Bangla Medium and English Medium students from Class III to Class VIII, with subject content fully aligned to each curriculum." },
+  { q: "How are students and parents kept informed?",                  a: "We use a dedicated SMS notification system to instantly update guardians with exam results, attendance alerts, fee reminders, and important centre announcements." },
+  { q: "What documents are required for enrollment?",                  a: "Students should bring their most recent report card or mark sheet, one passport-size photograph, and a parent or guardian's contact number." },
 ]
 
 // ─── Grade grading helper (Bangladesh Board system) ──────
@@ -151,7 +185,7 @@ function getGrade(pct: number): { letter: string; point: string; color: string; 
 export function LandingClient() {
   const [scrolled,     setScrolled]     = useState(false)
   const [mobileOpen,   setMobileOpen]   = useState(false)
-  const [activeCourse, setActiveCourse] = useState("ssc")
+  const [activeCourse, setActiveCourse] = useState("bn-junior")
   const [openFaq,      setOpenFaq]      = useState<number | null>(null)
   const [marks,        setMarks]        = useState(82)
   const [contactSent,  setContactSent]  = useState(false)
@@ -173,6 +207,20 @@ export function LandingClient() {
 
   return (
     <div className="min-h-screen bg-[#EEF2FA] text-slate-800 flex flex-col font-sans selection:bg-[#C8922A]/20 selection:text-[#1A2E6B]">
+
+      {/* ══ ANNOUNCEMENT BAR ════════════════════════════════ */}
+      <div className="bg-[#1A2E6B] text-white py-2.5 px-6">
+        <div className="max-w-6xl mx-auto flex items-center justify-center gap-2.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#C8922A] animate-pulse flex-shrink-0" />
+          <p className="text-xs font-medium text-white/80">
+            <span className="text-[#C8922A] font-bold">Enrollment Open</span>{" "}
+            for 2026–2027 Academic Year —{" "}
+            <a href="#contact" className="underline underline-offset-2 hover:text-[#C8922A] transition-colors font-semibold">
+              Apply for a batch today
+            </a>
+          </p>
+        </div>
+      </div>
 
       {/* ══ NAVBAR ══════════════════════════════════════════ */}
       <header className={`sticky top-0 z-50 transition-all duration-200 ${
@@ -271,7 +319,7 @@ export function LandingClient() {
             </motion.h1>
 
             <motion.p variants={fadeUp} className="text-gray-500 text-lg leading-relaxed max-w-xl mx-auto lg:mx-0">
-              St. Philipe Academic prepares students for SSC and HSC board exams with expert teachers, disciplined small batches, and a proven track record of top results across Bangladesh.
+              St. Philipe Academic coaches students from Class 3 to Class 8 — both English and Bangla Medium — with expert teachers, disciplined small batches, and a proven track record of excellent results.
             </motion.p>
 
             <motion.div variants={fadeUp} className="flex flex-wrap items-center justify-center lg:justify-start gap-4">
@@ -316,7 +364,7 @@ export function LandingClient() {
                   <Image src="/St-philipes-main-logo.png" alt="St. Philipe" width={32} height={32} className="w-8 h-8 object-contain" />
                   <div>
                     <p className="text-white font-bold text-sm leading-none">St. Philipe Academic</p>
-                    <p className="text-[#3DB8E8]/70 text-[10px] font-semibold tracking-wider mt-0.5">BOARD RESULTS 2025</p>
+                    <p className="text-[#3DB8E8]/70 text-[10px] font-semibold tracking-wider mt-0.5">ANNUAL RESULTS 2025</p>
                   </div>
                 </div>
                 <span className="flex items-center gap-1.5 text-[10px] text-emerald-400 font-mono font-bold">
@@ -328,9 +376,9 @@ export function LandingClient() {
                 {/* Big stats row */}
                 <div className="grid grid-cols-3 gap-3">
                   {[
-                    { val: "99.8%", sub: "Pass Rate", color: "text-emerald-600" },
-                    { val: "287+",  sub: "GPA 5.0",   color: "text-[#C8922A]" },
-                    { val: "12 yrs", sub: "Excellence", color: "text-[#1A2E6B]" },
+                    { val: "98%+",    sub: "Pass Rate",   color: "text-emerald-600" },
+                    { val: "Cl. 3–8", sub: "All Levels",  color: "text-[#C8922A]" },
+                    { val: "12 yrs",  sub: "Excellence",  color: "text-[#1A2E6B]" },
                   ].map(s => (
                     <div key={s.sub} className="bg-[#EEF2FA] border border-[#E2EAF4] rounded-xl p-2.5 text-center">
                       <p className={`text-lg font-black font-mono ${s.color}`}>{s.val}</p>
@@ -341,7 +389,7 @@ export function LandingClient() {
 
                 {/* Top achievers list */}
                 <div className="space-y-2">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Recent Top Achievers</p>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Top Achievers 2025</p>
                   {TOPPERS.slice(0, 4).map((t, i) => (
                     <div key={t.name} className="flex items-center justify-between py-1.5 border-b border-[#E2EAF4] last:border-0">
                       <div className="flex items-center gap-2">
@@ -361,8 +409,8 @@ export function LandingClient() {
                 {/* Progress bar */}
                 <div className="bg-[#EEF2FA] rounded-xl p-3 border border-[#E2EAF4]">
                   <div className="flex justify-between text-[10px] font-semibold text-gray-500 mb-2">
-                    <span>GPA 5.0 Achievers — 2025</span>
-                    <span className="text-[#C8922A] font-bold">287 students</span>
+                    <span>A+ Achievers — 2025</span>
+                    <span className="text-[#C8922A] font-bold">480+ students</span>
                   </div>
                   <div className="h-1.5 bg-white rounded-full border border-[#E2EAF4] overflow-hidden">
                     <motion.div className="h-full bg-[#C8922A] rounded-full"
@@ -419,7 +467,7 @@ export function LandingClient() {
               at Board Exams
             </motion.h2>
             <motion.p variants={fadeUp} className="text-gray-500 text-base leading-relaxed">
-              We combine experienced faculty, disciplined batch management, and continuous parent communication to deliver results year after year.
+              We combine experienced faculty, curriculum-aligned teaching for both Bangla and English Medium, and continuous parent communication to deliver results year after year.
             </motion.p>
           </motion.div>
 
@@ -567,7 +615,7 @@ export function LandingClient() {
               Results That <span className="text-[#C8922A]">Speak</span> for Themselves
             </motion.h2>
             <motion.p variants={fadeUp} className="text-white/60 text-base leading-relaxed">
-              Twelve consecutive years of outstanding board exam performance across SSC and HSC.
+              Twelve consecutive years of outstanding annual exam results across Class III to Class VIII in both medium tracks.
             </motion.p>
           </motion.div>
 
@@ -576,9 +624,9 @@ export function LandingClient() {
             variants={{ ...stagger, show: { ...stagger.show, transition: { staggerChildren: 0.12 } } }}
             className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
-              { label: "SSC Overall Pass Rate",  pct: 99.8, color: "#C8922A",  count: "412 students" },
-              { label: "HSC Overall Pass Rate",  pct: 98.6, color: "#3DB8E8",  count: "287 students" },
-              { label: "GPA 5.0 Achievers Rate", pct: 94,   color: "#C8922A",  count: "287 of 305 A+" },
+              { label: "Bangla Medium Annual Pass Rate",  pct: 98, color: "#C8922A", count: "350+ students" },
+              { label: "English Medium Annual Pass Rate", pct: 97, color: "#3DB8E8", count: "200+ students" },
+              { label: "A+ Achievers Rate",               pct: 85, color: "#C8922A", count: "480+ of 560 total" },
             ].map(r => (
               <motion.div key={r.label} variants={fadeUp}
                 className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4 hover:bg-white/8 transition-colors">
@@ -921,9 +969,10 @@ export function LandingClient() {
                         <select required
                           className="w-full px-4 py-2.5 text-sm text-gray-900 bg-white border border-[#D1D9E6] rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-[#C8922A]/20 focus:border-[#C8922A] hover:border-[#B8C4D8]">
                           <option value="">Select programme…</option>
-                          <option value="junior">Junior Section (Class VI–VIII)</option>
-                          <option value="ssc">SSC Programme (Class IX–X)</option>
-                          <option value="hsc">HSC Programme (Class XI–XII)</option>
+                          <option value="bn-primary">Bangla Medium – Primary (Class III–V)</option>
+                          <option value="bn-junior">Bangla Medium – Junior (Class VI–VIII)</option>
+                          <option value="en-primary">English Medium – Primary (Class 3–5)</option>
+                          <option value="en-junior">English Medium – Junior (Class 6–8)</option>
                         </select>
                       </div>
                       <div className="space-y-1.5">
@@ -967,7 +1016,7 @@ export function LandingClient() {
                 <p className="text-[10px] text-[#3DB8E8]/60 font-semibold tracking-widest uppercase mt-0.5">Coaching Centre</p>
               </div>
             </div>
-            <p className="text-xs text-slate-500 leading-relaxed max-w-xs">Your Path to Academic Excellence Starts Here. Expert coaching for SSC and HSC board examinations.</p>
+            <p className="text-xs text-slate-500 leading-relaxed max-w-xs">Your Path to Academic Excellence Starts Here. Expert coaching for Class III–VIII, Bangla Medium and English Medium.</p>
             <p className="text-xs text-slate-500">Developed by{" "}
               <a href="https://hasan0481.netlify.app/" target="_blank" rel="noopener noreferrer" className="text-[#3DB8E8] hover:text-[#3DB8E8]/80 font-semibold transition-colors">Mahamudul Hasan</a>
             </p>
