@@ -23,7 +23,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const { id } = await params
   const guardian = await prisma.guardian.findUnique({
     where: { id, orgId },
-    include: { students: { include: { class: true, batch: true } } },
+    include: { studentGuardians: { include: { student: { include: { class: true, batch: true } } } } },
   })
   if (!guardian) return NextResponse.json({ error: "Not found" }, { status: 404 })
   return NextResponse.json(guardian)

@@ -30,7 +30,7 @@ export async function GET(req: Request) {
       : search
       ? { OR: [{ name: { contains: search, mode: "insensitive" } }, { phone: { contains: search } }], orgId }
       : { orgId },
-    include: { _count: { select: { students: true } } },
+    include: { _count: { select: { studentGuardians: true } } },
     take: 20,
     orderBy: { name: "asc" },
   })
