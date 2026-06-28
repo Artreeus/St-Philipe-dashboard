@@ -4,16 +4,26 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 import { getOrgId } from "@/lib/org"
 
+const guardianSchema = z.object({
+  name: z.string().min(1),
+  phone: z.string().regex(/^\d{10,11}$/, "Phone must be 10-11 digits"),
+  whatsapp: z.string().optional().nullable(),
+  profession: z.string().min(1),
+  email: z.string().email().optional().nullable(),
+})
+
 const schema = z.object({
   name: z.string().min(1).optional(),
-  phone: z.string().optional().nullable(),
+  phone: z.string().regex(/^\d{10,11}$/, "Phone must be 10-11 digits").optional().nullable(),
   photoUrl: z.string().optional().nullable(),
   classId: z.number().optional(),
   batchId: z.number().optional().nullable(),
-  guardianId: z.string().optional().nullable(),
   roll: z.string().optional().nullable(),
   admissionDate: z.string().optional(),
   notes: z.string().optional().nullable(),
+  religion: z.string().optional().nullable(),
+  father: guardianSchema.optional().nullable(),
+  mother: guardianSchema.optional().nullable(),
 })
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -29,7 +39,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     include: {
       class: true,
       batch: { include: { teacher: { select: { id: true, name: true } } } },
-      guardian: true,
+      guardians: { include: { guardian: true } },
     },
   })
   if (!student) return NextResponse.json({ error: "Not found" }, { status: 404 })
@@ -47,14 +57,37 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const body = await req.json()
   const parsed = schema.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
-  const { admissionDate, ...data } = parsed.data
-  const student = await prisma.student.update({
+
+  const { admissionDate, father, mother, ...data } = parsed.data
+
+  await prisma.student.update({
     where: { id, orgId },
     data: {
       ...data,
       ...(admissionDate ? { admissionDate: new Date(admissionDate) } : {}),
     },
-    include: { class: true, batch: true, guardian: true },
+  })
+
+  const safeOrgId: string = orgId
+
+  async function updateGuardianLink(info: typeof father, role: "FATHER" | "MOTHER", relation: string) {
+    await prisma.studentGuardian.deleteMany({ where: { studentId: id, role } })
+    if (!info) return
+    let guardian = await prisma.guardian.findUnique({ where: { phone_orgId: { phone: info.phone, orgId: safeOrgId } } })
+    if (!guardian) {
+      guardian = await prisma.guardian.create({
+        data: { name: info.name, phone: info.phone, whatsapp: info.whatsapp ?? undefined, email: info.email ?? undefined, profession: info.profession, relation, orgId: safeOrgId },
+      })
+    }
+    await prisma.studentGuardian.create({ data: { studentId: id, guardianId: guardian.id, role } })
+  }
+
+  if ("father" in body) await updateGuardianLink(father, "FATHER", "Father")
+  if ("mother" in body) await updateGuardianLink(mother, "MOTHER", "Mother")
+
+  const student = await prisma.student.findUnique({
+    where: { id, orgId },
+    include: { class: true, batch: true, guardians: { include: { guardian: true } } },
   })
   return NextResponse.json(student)
 }
