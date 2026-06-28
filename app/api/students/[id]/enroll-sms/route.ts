@@ -17,12 +17,19 @@ export async function POST(_: Request, { params }: { params: Promise<{ id: strin
   const { id } = await params
   const student = await prisma.student.findUnique({
     where: { id, orgId },
-    include: { class: { select: { name: true } }, guardian: { select: { name: true, phone: true } } },
+    include: {
+      class: { select: { name: true } },
+      guardians: { include: { guardian: { select: { name: true, phone: true } } } },
+    },
   })
   if (!student) return NextResponse.json({ error: "Not found" }, { status: 404 })
 
-  // Recipient: student's own phone, falling back to guardian's phone
-  const recipient = student.phone || student.guardian?.phone || null
+  const primaryGuardian =
+    student.guardians.find(g => g.role === "FATHER")?.guardian ??
+    student.guardians.find(g => g.role === "MOTHER")?.guardian ??
+    student.guardians[0]?.guardian ?? null
+
+  const recipient = student.phone || primaryGuardian?.phone || null
   if (!recipient) {
     return NextResponse.json({ error: "No phone number on file for this student or guardian" }, { status: 400 })
   }
@@ -31,7 +38,7 @@ export async function POST(_: Request, { params }: { params: Promise<{ id: strin
     where: { name: "admission_confirm", isActive: true, orgId },
   })
   const message = renderTemplate(template?.body ?? DEFAULT_BODY, {
-    guardian_name: student.guardian?.name ?? "Guardian",
+    guardian_name: primaryGuardian?.name ?? "Guardian",
     student_name: student.name,
     class_name: student.class.name,
     student_id: student.studentId,

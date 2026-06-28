@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   const students = await prisma.student.findMany({
     where: studentWhere,
     include: {
-      guardian: { select: { name: true, phone: true } },
+      guardians: { include: { guardian: { select: { name: true, phone: true } } } },
       class: { select: { name: true } },
     },
   })
@@ -35,12 +35,17 @@ export async function POST(req: NextRequest) {
   let sent = 0, failed = 0
 
   for (const student of students) {
-    const phone = student.guardian?.phone ?? student.phone
+    const primaryGuardian =
+      student.guardians.find(g => g.role === "FATHER")?.guardian ??
+      student.guardians.find(g => g.role === "MOTHER")?.guardian ??
+      student.guardians[0]?.guardian ?? null
+
+    const phone = primaryGuardian?.phone ?? student.phone
     if (!phone) continue
 
     const rendered = renderTemplate(templateBody, {
       student_name: student.name,
-      guardian_name: student.guardian?.name ?? "Guardian",
+      guardian_name: primaryGuardian?.name ?? "Guardian",
       class_name: student.class.name,
     })
 
