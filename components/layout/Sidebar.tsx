@@ -101,7 +101,7 @@ export function Sidebar({ role, open = false, onClose, collapsed = false, onTogg
 
         {/* Text label — always visible on mobile, hidden on desktop when collapsed */}
         <div className={cn("overflow-hidden min-w-0 flex-1 transition-all duration-200", collapsed && "lg:hidden")}>
-          <p className="text-white text-sm font-bold leading-tight truncate">St. Philipe Academic</p>
+          <p className="text-white text-sm font-bold leading-tight truncate">John sir&apos;s insights</p>
           <p className="text-[#3DB8E8] text-xs truncate">Management System</p>
         </div>
 
