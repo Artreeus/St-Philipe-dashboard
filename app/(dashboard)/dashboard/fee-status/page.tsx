@@ -26,7 +26,7 @@ export default async function FeeStatusPage({ searchParams }: { searchParams: Pr
     include: {
       class: { select: { id: true, name: true } },
       batch: { select: { id: true, name: true } },
-      guardian: { select: { name: true, phone: true } },
+      guardians: { include: { guardian: { select: { name: true, phone: true } } } },
       studentFees: {
         where: { orgId, month, year, category: { isRecurring: true } },
         include: {
@@ -46,6 +46,11 @@ export default async function FeeStatusPage({ searchParams }: { searchParams: Pr
 
   const rows = students.map(s => {
     const fees = s.studentFees
+    const primaryGuardian =
+      s.guardians.find(g => g.role === "FATHER")?.guardian ??
+      s.guardians.find(g => g.role === "MOTHER")?.guardian ??
+      s.guardians[0]?.guardian ?? null
+
     let status: "PAID" | "PARTIAL" | "PENDING" | "OVERDUE" | "NONE" = "NONE"
     let totalDue = 0
     let totalPaid = 0
@@ -77,7 +82,7 @@ export default async function FeeStatusPage({ searchParams }: { searchParams: Pr
       roll: s.roll,
       class: s.class,
       batch: s.batch,
-      guardian: s.guardian,
+      guardian: primaryGuardian,
       status,
       totalAmount,
       totalPaid,

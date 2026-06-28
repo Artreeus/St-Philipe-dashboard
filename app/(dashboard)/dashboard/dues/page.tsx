@@ -28,7 +28,7 @@ export default async function DuesPage({ searchParams }: { searchParams: Promise
     include: {
       class: { select: { name: true } },
       batch: { select: { name: true } },
-      guardian: { select: { name: true, phone: true } },
+      guardians: { include: { guardian: { select: { name: true, phone: true } } } },
       studentFees: {
         where: feeWhere,
         include: { category: { select: { name: true } }, payments: { select: { amount: true } } },
@@ -43,19 +43,26 @@ export default async function DuesPage({ searchParams }: { searchParams: Promise
     include: { batches: { where: { isActive: true }, select: { id: true, name: true } } },
   })
 
-  const dueStudents = students.map(s => ({
-    id: s.id,
-    studentId: s.studentId,
-    name: s.name,
-    class: s.class,
-    batch: s.batch,
-    guardian: s.guardian,
-    totalDue: s.studentFees.reduce((sum, f) => {
-      const paid = f.payments.reduce((ps, p) => ps + p.amount, 0)
-      return sum + Math.max(0, f.amount - f.discount - paid)
-    }, 0),
-    feeCount: s.studentFees.length,
-  }))
+  const dueStudents = students.map(s => {
+    const primaryGuardian =
+      s.guardians.find(g => g.role === "FATHER")?.guardian ??
+      s.guardians.find(g => g.role === "MOTHER")?.guardian ??
+      s.guardians[0]?.guardian ?? null
+
+    return {
+      id: s.id,
+      studentId: s.studentId,
+      name: s.name,
+      class: s.class,
+      batch: s.batch,
+      guardian: primaryGuardian,
+      totalDue: s.studentFees.reduce((sum, f) => {
+        const paid = f.payments.reduce((ps, p) => ps + p.amount, 0)
+        return sum + Math.max(0, f.amount - f.discount - paid)
+      }, 0),
+      feeCount: s.studentFees.length,
+    }
+  })
 
   const totalDue = dueStudents.reduce((s, d) => s + d.totalDue, 0)
 

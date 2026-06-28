@@ -17,7 +17,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
             include: {
               class: { select: { name: true } },
               batch: { select: { name: true } },
-              guardian: { select: { name: true, phone: true } },
+              guardians: { include: { guardian: { select: { name: true, phone: true } } } },
             },
           },
           category: true,
@@ -30,6 +30,10 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
 
   const { studentFee: fee, collectedBy } = payment
   const student = fee.student
+  const primaryGuardian =
+    student.guardians.find((g: any) => g.role === "FATHER")?.guardian ??
+    student.guardians.find((g: any) => g.role === "MOTHER")?.guardian ??
+    student.guardians[0]?.guardian ?? null
   const METHOD_LABELS: Record<string, string> = {
     CASH: "Cash", BANK_TRANSFER: "Bank Transfer", MOBILE_BANKING: "Mobile Banking", CHEQUE: "Cheque",
   }
@@ -83,10 +87,10 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
               <p className="text-xs text-gray-400">Class</p>
               <p className="font-medium">{student.class.name}{student.batch ? ` · ${student.batch.name}` : ""}</p>
             </div>
-            {student.guardian && (
+            {primaryGuardian && (
               <div>
                 <p className="text-xs text-gray-400">Guardian</p>
-                <p className="font-medium">{student.guardian.name}</p>
+                <p className="font-medium">{primaryGuardian.name}</p>
               </div>
             )}
           </div>

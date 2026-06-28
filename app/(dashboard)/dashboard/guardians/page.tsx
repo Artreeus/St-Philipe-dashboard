@@ -44,8 +44,10 @@ export default async function GuardiansPage({ searchParams }: { searchParams: Pr
     prisma.guardian.findMany({
       where,
       include: {
-        students: {
-          select: { id: true, name: true, studentId: true, isActive: true, class: { select: { name: true } } },
+        studentGuardians: {
+          include: {
+            student: { select: { id: true, name: true, studentId: true, isActive: true, class: { select: { name: true } } } },
+          },
         },
       },
       orderBy,
@@ -136,22 +138,23 @@ export default async function GuardiansPage({ searchParams }: { searchParams: Pr
                       <Phone className="w-3.5 h-3.5 text-gray-400" />
                       <span>{g.phone}</span>
                     </div>
+                    {g.whatsapp && <p className="text-xs text-green-600 mt-0.5 pl-5">WA: {g.whatsapp}</p>}
                     {g.altPhone && <p className="text-xs text-gray-400 mt-0.5 pl-5">{g.altPhone}</p>}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1.5">
-                      {g.students.map(s => (
+                      {g.studentGuardians.map(sg => (
                         <Link
-                          key={s.id}
-                          href={`/dashboard/students/${s.id}`}
+                          key={sg.student.id}
+                          href={`/dashboard/students/${sg.student.id}`}
                           className="inline-flex items-center gap-1 text-xs bg-[#1A2E6B]/5 text-[#1A2E6B] px-2 py-1 rounded hover:bg-[#1A2E6B]/10 transition"
                         >
-                          {s.name}
-                          <span className="text-gray-400">· {s.class.name}</span>
+                          {sg.student.name}
+                          <span className="text-gray-400">· {sg.student.class.name}</span>
                           <ExternalLink className="w-2.5 h-2.5" />
                         </Link>
                       ))}
-                      {g.students.length === 0 && <span className="text-gray-300 text-xs">No students</span>}
+                      {g.studentGuardians.length === 0 && <span className="text-gray-300 text-xs">No students</span>}
                     </div>
                   </td>
                 </tr>
@@ -159,7 +162,6 @@ export default async function GuardiansPage({ searchParams }: { searchParams: Pr
             </tbody>
           </table>
 
-          {/* Pagination */}
           {Math.ceil(total / limit) > 1 && (
             <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 text-sm text-gray-500">
               <span>Showing {(page - 1) * limit + 1}–{Math.min(page * limit, total)} of {total}</span>
