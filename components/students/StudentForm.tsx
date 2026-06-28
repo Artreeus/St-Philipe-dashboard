@@ -44,115 +44,21 @@ function phoneOnly(val: string) {
   return val.replace(/\D/g, "").slice(0, 11)
 }
 
-export function StudentForm({ classes, initialData, mode }: Props) {
-  const router = useRouter()
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState("")
-
-  const [name, setName] = useState(initialData?.name ?? "")
-  const [phone, setPhone] = useState(initialData?.phone ?? "")
-  const [photoUrl, setPhotoUrl] = useState<string | null>(initialData?.photoUrl ?? null)
-  const [classId, setClassId] = useState<number>(initialData?.classId ?? 0)
-  const [batchId, setBatchId] = useState<number | null>(initialData?.batchId ?? null)
-  const [roll, setRoll] = useState(initialData?.roll ?? "")
-  const [religion, setReligion] = useState(initialData?.religion ?? "")
-  const [admissionDate, setAdmissionDate] = useState(
-    initialData?.admissionDate
-      ? new Date(initialData.admissionDate).toISOString().split("T")[0]
-      : new Date().toISOString().split("T")[0]
-  )
-  const [notes, setNotes] = useState(initialData?.notes ?? "")
-
-  const [batches, setBatches] = useState<Batch[]>([])
-  useEffect(() => {
-    if (!classId) { setBatches([]); return }
-    fetch(`/api/classes/${classId}/batches`).then(r => r.json()).then(setBatches)
-  }, [classId])
-
-  // Father
-  const [fatherEnabled, setFatherEnabled] = useState(!!initialData?.father)
-  const [father, setFather] = useState<GuardianInput>(
-    initialData?.father ? { ...initialData.father } : { ...EMPTY_GUARDIAN }
-  )
-
-  // Mother
-  const [motherEnabled, setMotherEnabled] = useState(!!initialData?.mother)
-  const [mother, setMother] = useState<GuardianInput>(
-    initialData?.mother ? { ...initialData.mother } : { ...EMPTY_GUARDIAN }
-  )
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!name.trim()) { setError("Name is required"); return }
-    if (!classId) { setError("Class is required"); return }
-
-    const fatherPayload = fatherEnabled && father.name?.trim() && father.phone?.trim() ? {
-      name: father.name.trim(),
-      phone: father.phone.trim(),
-      whatsapp: father.whatsapp?.trim() || null,
-      profession: father.profession?.trim() || "",
-      email: father.email?.trim() || null,
-    } : null
-
-    const motherPayload = motherEnabled && mother.name?.trim() && mother.phone?.trim() ? {
-      name: mother.name.trim(),
-      phone: mother.phone.trim(),
-      whatsapp: mother.whatsapp?.trim() || null,
-      profession: mother.profession?.trim() || "",
-      email: mother.email?.trim() || null,
-    } : null
-
-
-    setLoading(true); setError("")
-
-    const payload: any = {
-      name: name.trim(),
-      phone: phone || null,
-      photoUrl,
-      classId,
-      batchId: batchId || null,
-      roll: roll || null,
-      admissionDate,
-      notes: notes || null,
-      religion: religion || null,
-      father: fatherPayload,
-      mother: motherPayload,
-    }
-
-    const url = mode === "create" ? "/api/students" : `/api/students/${initialData?.id}`
-    const method = mode === "create" ? "POST" : "PUT"
-
-    const res = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    })
-
-    const data = await res.json()
-    setLoading(false)
-
-    if (!res.ok) {
-      setError(typeof data.error === "string" ? data.error : "Failed to save student")
-      return
-    }
-
-    router.push(`/dashboard/students/${data.id}`)
-    router.refresh()
-  }
-
-  const GuardianSection = ({
-    label,
-    enabled,
-    onToggle,
-    data,
-    onChange,
-  }: {
-    label: string
-    enabled: boolean
-    onToggle: () => void
-    data: GuardianInput
-    onChange: (patch: Partial<GuardianInput>) => void
-  }) => (
+// Defined outside StudentForm so React never remounts it on re-render
+function GuardianSection({
+  label,
+  enabled,
+  onToggle,
+  data,
+  onChange,
+}: {
+  label: string
+  enabled: boolean
+  onToggle: () => void
+  data: GuardianInput
+  onChange: (patch: Partial<GuardianInput>) => void
+}) {
+  return (
     <div className="border border-gray-200 rounded-xl overflow-hidden">
       <button
         type="button"
@@ -210,6 +116,100 @@ export function StudentForm({ classes, initialData, mode }: Props) {
       )}
     </div>
   )
+}
+
+export function StudentForm({ classes, initialData, mode }: Props) {
+  const router = useRouter()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
+
+  const [name, setName] = useState(initialData?.name ?? "")
+  const [phone, setPhone] = useState(initialData?.phone ?? "")
+  const [photoUrl, setPhotoUrl] = useState<string | null>(initialData?.photoUrl ?? null)
+  const [classId, setClassId] = useState<number>(initialData?.classId ?? 0)
+  const [batchId, setBatchId] = useState<number | null>(initialData?.batchId ?? null)
+  const [roll, setRoll] = useState(initialData?.roll ?? "")
+  const [religion, setReligion] = useState(initialData?.religion ?? "")
+  const [admissionDate, setAdmissionDate] = useState(
+    initialData?.admissionDate
+      ? new Date(initialData.admissionDate).toISOString().split("T")[0]
+      : new Date().toISOString().split("T")[0]
+  )
+  const [notes, setNotes] = useState(initialData?.notes ?? "")
+
+  const [batches, setBatches] = useState<Batch[]>([])
+  useEffect(() => {
+    if (!classId) { setBatches([]); return }
+    fetch(`/api/classes/${classId}/batches`).then(r => r.json()).then(setBatches)
+  }, [classId])
+
+  const [fatherEnabled, setFatherEnabled] = useState(!!initialData?.father)
+  const [father, setFather] = useState<GuardianInput>(
+    initialData?.father ? { ...initialData.father } : { ...EMPTY_GUARDIAN }
+  )
+
+  const [motherEnabled, setMotherEnabled] = useState(!!initialData?.mother)
+  const [mother, setMother] = useState<GuardianInput>(
+    initialData?.mother ? { ...initialData.mother } : { ...EMPTY_GUARDIAN }
+  )
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!name.trim()) { setError("Name is required"); return }
+    if (!classId) { setError("Class is required"); return }
+
+    const fatherPayload = fatherEnabled && father.name?.trim() && father.phone?.trim() ? {
+      name: father.name.trim(),
+      phone: father.phone.trim(),
+      whatsapp: father.whatsapp?.trim() || null,
+      profession: father.profession?.trim() || "",
+      email: father.email?.trim() || null,
+    } : null
+
+    const motherPayload = motherEnabled && mother.name?.trim() && mother.phone?.trim() ? {
+      name: mother.name.trim(),
+      phone: mother.phone.trim(),
+      whatsapp: mother.whatsapp?.trim() || null,
+      profession: mother.profession?.trim() || "",
+      email: mother.email?.trim() || null,
+    } : null
+
+    setLoading(true); setError("")
+
+    const payload: any = {
+      name: name.trim(),
+      phone: phone || null,
+      photoUrl,
+      classId,
+      batchId: batchId || null,
+      roll: roll || null,
+      admissionDate,
+      notes: notes || null,
+      religion: religion || null,
+      father: fatherPayload,
+      mother: motherPayload,
+    }
+
+    const url = mode === "create" ? "/api/students" : `/api/students/${initialData?.id}`
+    const method = mode === "create" ? "POST" : "PUT"
+
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+
+    const data = await res.json()
+    setLoading(false)
+
+    if (!res.ok) {
+      setError(typeof data.error === "string" ? data.error : "Failed to save student")
+      return
+    }
+
+    router.push(`/dashboard/students/${data.id}`)
+    router.refresh()
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
