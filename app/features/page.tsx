@@ -628,6 +628,12 @@ export default function FeaturesGuidePage() {
           </div>
           <div className="text-center sm:text-right space-y-1.5">
             <p className="text-xs text-slate-500">© 2026 St. Philipe Academic. All rights reserved.</p>
+            <p className="text-[10px] text-slate-600">
+              Developed by{" "}
+              <a href="https://hasan0481.netlify.app/" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-[#3DB8E8] font-semibold transition-colors">
+                Mahamudul Hasan
+              </a>
+            </p>
             <div className="flex items-center justify-center sm:justify-end gap-3">
               <Link href="/" className="text-[11px] text-slate-500 hover:text-[#3DB8E8] transition-colors">Home</Link>
               <span className="text-slate-700">·</span>
