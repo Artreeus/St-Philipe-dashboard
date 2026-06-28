@@ -5,24 +5,36 @@ import { z } from "zod"
 import { generateStudentId } from "@/lib/studentId"
 import { getOrgId } from "@/lib/org"
 
+const guardianSchema = z.object({
+  name: z.string().min(1),
+  phone: z.string().regex(/^\d{10,11}$/, "Phone must be 10-11 digits"),
+  whatsapp: z.string().optional().nullable(),
+  profession: z.string().min(1),
+  email: z.string().email().optional().nullable(),
+})
+
 const schema = z.object({
   name: z.string().min(1),
-  phone: z.string().optional().nullable(),
+  phone: z.string().regex(/^\d{10,11}$/, "Phone must be 10-11 digits").optional().nullable(),
   photoUrl: z.string().optional().nullable(),
   classId: z.number(),
   batchId: z.number().optional().nullable(),
   roll: z.string().optional().nullable(),
   admissionDate: z.string().optional(),
   notes: z.string().optional().nullable(),
-  guardianId: z.string().optional().nullable(),
-  newGuardian: z.object({
-    name: z.string().min(1),
-    phone: z.string().min(1),
-    relation: z.string().min(1),
-    altPhone: z.string().optional().nullable(),
-    address: z.string().optional().nullable(),
-  }).optional().nullable(),
+  religion: z.string().optional().nullable(),
+  father: guardianSchema.optional().nullable(),
+  mother: guardianSchema.optional().nullable(),
 })
+
+function primaryGuardian(guardians: Array<{ role: string; guardian: { name: string; phone: string } | null }>) {
+  return (
+    guardians.find(g => g.role === "FATHER")?.guardian ??
+    guardians.find(g => g.role === "MOTHER")?.guardian ??
+    guardians[0]?.guardian ??
+    null
+  )
+}
 
 export async function GET(req: Request) {
   const session = await auth()
@@ -61,7 +73,7 @@ export async function GET(req: Request) {
       include: {
         class: { select: { id: true, name: true } },
         batch: { select: { id: true, name: true } },
-        guardian: { select: { id: true, name: true, phone: true, relation: true } },
+        guardians: { include: { guardian: { select: { id: true, name: true, phone: true, relation: true } } } },
       },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * limit,
@@ -70,7 +82,12 @@ export async function GET(req: Request) {
     prisma.student.count({ where }),
   ])
 
-  return NextResponse.json({ students, total, page, pages: Math.ceil(total / limit) })
+  const rows = students.map(s => ({
+    ...s,
+    guardian: primaryGuardian(s.guardians as any),
+  }))
+
+  return NextResponse.json({ students: rows, total, page, pages: Math.ceil(total / limit) })
 }
 
 export async function POST(req: Request) {
@@ -84,16 +101,10 @@ export async function POST(req: Request) {
   const parsed = schema.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
 
-  const { newGuardian, guardianId, admissionDate, ...data } = parsed.data
+  const { father, mother, admissionDate, ...data } = parsed.data
 
-  let finalGuardianId = guardianId ?? null
-  if (newGuardian && !guardianId) {
-    try {
-      const guardian = await prisma.guardian.create({ data: { ...newGuardian, orgId } })
-      finalGuardianId = guardian.id
-    } catch {
-      return NextResponse.json({ error: "Guardian phone already exists" }, { status: 409 })
-    }
+  if (!father && !mother) {
+    return NextResponse.json({ error: "At least one guardian (Father or Mother) is required" }, { status: 400 })
   }
 
   const studentId = await generateStudentId(orgId)
@@ -102,15 +113,30 @@ export async function POST(req: Request) {
       ...data,
       studentId,
       orgId,
-      guardianId: finalGuardianId,
       admissionDate: admissionDate ? new Date(admissionDate) : new Date(),
-    },
-    include: {
-      class: true,
-      batch: true,
-      guardian: true,
     },
   })
 
-  return NextResponse.json(student, { status: 201 })
+  const safeOrgId: string = orgId
+
+  async function linkGuardian(info: typeof father, role: "FATHER" | "MOTHER", relation: string) {
+    if (!info) return
+    let guardian = await prisma.guardian.findUnique({ where: { phone_orgId: { phone: info.phone, orgId: safeOrgId } } })
+    if (!guardian) {
+      guardian = await prisma.guardian.create({
+        data: { name: info.name, phone: info.phone, whatsapp: info.whatsapp ?? undefined, email: info.email ?? undefined, profession: info.profession, relation, orgId: safeOrgId },
+      })
+    }
+    await prisma.studentGuardian.create({ data: { studentId: student.id, guardianId: guardian.id, role } })
+  }
+
+  await linkGuardian(father, "FATHER", "Father")
+  await linkGuardian(mother, "MOTHER", "Mother")
+
+  const final = await prisma.student.findUnique({
+    where: { id: student.id },
+    include: { class: true, batch: true, guardians: { include: { guardian: true } } },
+  })
+
+  return NextResponse.json(final, { status: 201 })
 }
