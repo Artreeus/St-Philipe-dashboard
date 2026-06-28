@@ -148,47 +148,66 @@ model Subject {
 
 // ─── Students & Guardians ────────────────────────────────────────────────────
 
+enum GuardianRole {
+  FATHER
+  MOTHER
+  OTHER
+}
+
 model Guardian {
-  id         String       @id @default(cuid())
-  name       String
-  phone      String
-  relation   String
-  profession String?
-  altPhone   String?
-  address    String?
-  orgId      String
-  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  students   Student[]
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
+  id               String             @id @default(cuid())
+  name             String
+  phone            String
+  whatsapp         String?
+  email            String?
+  relation         String
+  profession       String?
+  altPhone         String?
+  address          String?
+  orgId            String
+  org              Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  studentGuardians StudentGuardian[]
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
 
   @@unique([phone, orgId])
 }
 
+model StudentGuardian {
+  id         String       @id @default(cuid())
+  studentId  String
+  guardianId String
+  role       GuardianRole @default(OTHER)
+  student    Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  guardian   Guardian     @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, guardianId])
+}
+
 model Student {
-  id            String       @id @default(cuid())
-  studentId     String
-  name          String
-  phone         String?
-  photoUrl      String?
-  classId       Int
-  class         Class        @relation(fields: [classId], references: [id])
-  batchId       Int?
-  batch         Batch?       @relation(fields: [batchId], references: [id])
-  guardianId    String?
-  guardian      Guardian?    @relation(fields: [guardianId], references: [id])
-  orgId         String
-  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  roll          String?
-  admissionDate DateTime     @default(now())
-  isActive      Boolean      @default(true)
-  notes         String?
+  id              String            @id @default(cuid())
+  studentId       String
+  name            String
+  phone           String?
+  photoUrl        String?
+  religion        String?
+  classId         Int
+  class           Class             @relation(fields: [classId], references: [id])
+  batchId         Int?
+  batch           Batch?            @relation(fields: [batchId], references: [id])
+  orgId           String
+  org             Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  roll            String?
+  admissionDate   DateTime          @default(now())
+  isActive        Boolean           @default(true)
+  notes           String?
   enrollmentSmsAt DateTime?
-  marks         Mark[]
-  smsLogs       SmsLog[]
-  studentFees   StudentFee[]
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  marks           Mark[]
+  smsLogs         SmsLog[]
+  studentFees     StudentFee[]
+  guardians       StudentGuardian[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 
   @@unique([studentId, orgId])
 }
