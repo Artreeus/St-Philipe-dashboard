@@ -181,7 +181,7 @@ model StudentGuardian {
   student    Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
   guardian   Guardian     @relation(fields: [guardianId], references: [id], onDelete: Cascade)
 
-  @@unique([studentId, guardianId])
+  @@unique([studentId, role])
 }
 
 model Student {

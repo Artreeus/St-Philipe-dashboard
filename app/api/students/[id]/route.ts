@@ -73,12 +73,11 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   async function updateGuardianLink(info: typeof father, role: "FATHER" | "MOTHER", relation: string) {
     await prisma.studentGuardian.deleteMany({ where: { studentId: id, role } })
     if (!info) return
-    let guardian = await prisma.guardian.findUnique({ where: { phone_orgId: { phone: info.phone, orgId: safeOrgId } } })
-    if (!guardian) {
-      guardian = await prisma.guardian.create({
-        data: { name: info.name, phone: info.phone, whatsapp: info.whatsapp ?? undefined, email: info.email ?? undefined, profession: info.profession, relation, orgId: safeOrgId },
-      })
-    }
+    const guardian = await prisma.guardian.upsert({
+      where: { phone_orgId: { phone: info.phone, orgId: safeOrgId } },
+      update: { name: info.name, whatsapp: info.whatsapp ?? null, email: info.email ?? null, profession: info.profession, relation },
+      create: { name: info.name, phone: info.phone, whatsapp: info.whatsapp ?? undefined, email: info.email ?? undefined, profession: info.profession, relation, orgId: safeOrgId },
+    })
     await prisma.studentGuardian.create({ data: { studentId: id, guardianId: guardian.id, role } })
   }
 
