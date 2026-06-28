@@ -54,7 +54,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       include: {
         class: { select: { id: true, name: true } },
         batch: { select: { id: true, name: true } },
-        guardian: { select: { name: true, phone: true } },
+        guardians: { include: { guardian: { select: { name: true, phone: true } } } },
       },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * limit,
@@ -70,16 +70,25 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   ])
 
   const enrollBody = enrollTemplate?.body ?? DEFAULT_ENROLL_BODY
-  const rows = students.map(s => ({
-    ...s,
-    enrollRecipient: s.phone || s.guardian?.phone || null,
-    enrollPreview: renderTemplate(enrollBody, {
-      guardian_name: s.guardian?.name ?? "Guardian",
-      student_name: s.name,
-      class_name: s.class.name,
-      student_id: s.studentId,
-    }),
-  }))
+
+  const rows = students.map(s => {
+    const primaryGuardian =
+      s.guardians.find(g => g.role === "FATHER")?.guardian ??
+      s.guardians.find(g => g.role === "MOTHER")?.guardian ??
+      s.guardians[0]?.guardian ?? null
+
+    return {
+      ...s,
+      guardian: primaryGuardian,
+      enrollRecipient: s.phone || primaryGuardian?.phone || null,
+      enrollPreview: renderTemplate(enrollBody, {
+        guardian_name: primaryGuardian?.name ?? "Guardian",
+        student_name: s.name,
+        class_name: s.class.name,
+        student_id: s.studentId,
+      }),
+    }
+  })
 
   return (
     <div>
