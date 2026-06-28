@@ -102,10 +102,6 @@ export function StudentForm({ classes, initialData, mode }: Props) {
       email: mother.email?.trim() || null,
     } : null
 
-    if (!fatherPayload && !motherPayload) {
-      setError("At least one guardian (Father or Mother) must be filled with name and phone")
-      return
-    }
 
     setLoading(true); setError("")
 
@@ -275,7 +271,7 @@ export function StudentForm({ classes, initialData, mode }: Props) {
         {/* Right: Guardians */}
         <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
           <h3 className="text-sm font-semibold text-[#1A2E6B] border-b pb-2">Guardian Information</h3>
-          <p className="text-xs text-gray-400">At least one guardian is required.</p>
+          <p className="text-xs text-gray-400">Optional. Add Father and/or Mother details.</p>
 
           <GuardianSection
             label="Father"

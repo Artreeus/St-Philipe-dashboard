@@ -103,10 +103,6 @@ export async function POST(req: Request) {
 
   const { father, mother, admissionDate, ...data } = parsed.data
 
-  if (!father && !mother) {
-    return NextResponse.json({ error: "At least one guardian (Father or Mother) is required" }, { status: 400 })
-  }
-
   const studentId = await generateStudentId(orgId)
   const student = await prisma.student.create({
     data: {
