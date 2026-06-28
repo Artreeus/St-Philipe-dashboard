@@ -1,3 +1,5 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { NewPaymentForm } from "./NewPaymentForm"
@@ -5,6 +7,9 @@ import { NewPaymentForm } from "./NewPaymentForm"
 interface SearchParams { studentId?: string; studentFeeId?: string }
 
 export default async function NewPaymentPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
   const params = await searchParams
 
   let student = null
@@ -13,7 +18,7 @@ export default async function NewPaymentPage({ searchParams }: { searchParams: P
 
   if (params.studentId) {
     student = await prisma.student.findUnique({
-      where: { id: params.studentId },
+      where: { id: params.studentId, orgId },
       select: { id: true, name: true, studentId: true, class: { select: { name: true } } },
     })
     if (student) {
@@ -35,11 +40,15 @@ export default async function NewPaymentPage({ searchParams }: { searchParams: P
     preselectedFee = await prisma.studentFee.findUnique({
       where: { id: Number(params.studentFeeId) },
       include: {
-        student: { select: { id: true, name: true, studentId: true, class: { select: { name: true } } } },
+        student: { select: { id: true, name: true, studentId: true, orgId: true, class: { select: { name: true } } } },
         category: { select: { name: true } },
         payments: { select: { amount: true } },
       },
     })
+    // Verify the fee's student belongs to the current org
+    if (preselectedFee && (preselectedFee.student as any).orgId !== orgId) {
+      preselectedFee = null
+    }
     if (preselectedFee && !student) {
       student = preselectedFee.student
       unpaidFees = await prisma.studentFee.findMany({

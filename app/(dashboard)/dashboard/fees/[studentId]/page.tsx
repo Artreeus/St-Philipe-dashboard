@@ -1,3 +1,5 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { notFound } from "next/navigation"
 import Link from "next/link"
@@ -7,10 +9,13 @@ import { LedgerClient } from "./LedgerClient"
 import { Plus } from "lucide-react"
 
 export default async function StudentLedgerPage({ params }: { params: Promise<{ studentId: string }> }) {
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
   const { studentId } = await params
 
   const student = await prisma.student.findUnique({
-    where: { id: studentId },
+    where: { id: studentId, orgId },
     include: {
       class: { select: { name: true } },
       batch: { select: { name: true } },
@@ -31,7 +36,7 @@ export default async function StudentLedgerPage({ params }: { params: Promise<{ 
   })
 
   const categories = await prisma.feeCategory.findMany({
-    where: { isActive: true },
+    where: { orgId, isActive: true },
     orderBy: { name: "asc" },
     select: { id: true, name: true, amount: true, isRecurring: true },
   })

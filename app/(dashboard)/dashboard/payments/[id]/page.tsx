@@ -1,3 +1,5 @@
+import { getOrgId } from "@/lib/org"
+import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { notFound } from "next/navigation"
 import { PageHeader } from "@/components/ui/PageHeader"
@@ -7,6 +9,9 @@ import { Printer } from "lucide-react"
 import { PrintButton } from "./PrintButton"
 
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
+  const orgId = await getOrgId()
+  if (!orgId) redirect("/dashboard")
+
   const { id } = await params
   const payment = await prisma.payment.findUnique({
     where: { id: Number(id) },
@@ -27,6 +32,8 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
     },
   })
   if (!payment) notFound()
+  // Verify this payment belongs to the current org via its student
+  if (payment.studentFee.student.orgId !== orgId) notFound()
 
   const { studentFee: fee, collectedBy } = payment
   const student = fee.student

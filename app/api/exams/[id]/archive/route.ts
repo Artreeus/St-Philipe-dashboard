@@ -14,6 +14,6 @@ export async function POST(_req: NextRequest, { params }: Params) {
   if (exam.status !== "PUBLISHED") {
     return NextResponse.json({ error: "Only PUBLISHED exams can be archived" }, { status: 400 })
   }
-  await prisma.exam.update({ where: { id: Number(id) }, data: { status: "ARCHIVED" } })
+  await prisma.exam.update({ where: { id: Number(id), orgId }, data: { status: "ARCHIVED" } })
   return NextResponse.json({ ok: true })
 }
