@@ -14,13 +14,16 @@ export default async function EditStudentPage({ params }: { params: Promise<{ id
     prisma.student.findFirst({
       where: { id, orgId },
       include: {
-        guardian: true,
+        guardians: { include: { guardian: true } },
       },
     }),
     prisma.class.findMany({ where: { orgId }, orderBy: { order: "asc" }, select: { id: true, name: true } }),
   ])
 
   if (!student) notFound()
+
+  const fatherRecord = student.guardians.find(g => g.role === "FATHER")?.guardian ?? null
+  const motherRecord = student.guardians.find(g => g.role === "MOTHER")?.guardian ?? null
 
   return (
     <div>
@@ -47,17 +50,23 @@ export default async function EditStudentPage({ params }: { params: Promise<{ id
           roll: student.roll ?? undefined,
           admissionDate: student.admissionDate.toISOString(),
           notes: student.notes ?? undefined,
-          guardian: student.guardian
-            ? {
-                id: student.guardian.id,
-                name: student.guardian.name,
-                phone: student.guardian.phone,
-                relation: student.guardian.relation,
-                profession: student.guardian.profession,
-                altPhone: student.guardian.altPhone,
-                address: student.guardian.address,
-              }
-            : null,
+          religion: student.religion ?? undefined,
+          father: fatherRecord ? {
+            id: fatherRecord.id,
+            name: fatherRecord.name,
+            phone: fatherRecord.phone,
+            whatsapp: fatherRecord.whatsapp,
+            profession: fatherRecord.profession,
+            email: fatherRecord.email,
+          } : null,
+          mother: motherRecord ? {
+            id: motherRecord.id,
+            name: motherRecord.name,
+            phone: motherRecord.phone,
+            whatsapp: motherRecord.whatsapp,
+            profession: motherRecord.profession,
+            email: motherRecord.email,
+          } : null,
         }}
       />
     </div>
