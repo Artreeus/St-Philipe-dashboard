@@ -19,11 +19,24 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
     include: {
       class: true,
       batch: true,
-      guardian: { include: { students: { select: { id: true, name: true, studentId: true } } } },
+      guardians: {
+        include: {
+          guardian: {
+            include: {
+              studentGuardians: {
+                include: { student: { select: { id: true, name: true, studentId: true } } },
+              },
+            },
+          },
+        },
+      },
     },
   })
 
   if (!student) notFound()
+
+  const father = student.guardians.find(g => g.role === "FATHER")?.guardian ?? null
+  const mother = student.guardians.find(g => g.role === "MOTHER")?.guardian ?? null
 
   const infoRow = (icon: React.ReactNode, label: string, value: React.ReactNode) => (
     <div className="flex items-start gap-3 py-3 border-b border-gray-100 last:border-0">
@@ -34,6 +47,61 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
         <p className="text-xs text-gray-400">{label}</p>
         <div className="text-sm font-medium text-gray-900 mt-0.5">{value}</div>
       </div>
+    </div>
+  )
+
+  const GuardianCard = ({ guardian, role }: { guardian: NonNullable<typeof father>; role: string }) => (
+    <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+      <p className="text-xs font-semibold text-[#C8922A] uppercase tracking-wide">{role}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div>
+          <p className="text-xs text-gray-400">Name</p>
+          <p className="font-medium">{guardian.name}</p>
+        </div>
+        <div>
+          <p className="text-xs text-gray-400">Phone</p>
+          <p className="font-medium">{guardian.phone}</p>
+        </div>
+        {guardian.whatsapp && (
+          <div>
+            <p className="text-xs text-gray-400">WhatsApp</p>
+            <p className="font-medium">{guardian.whatsapp}</p>
+          </div>
+        )}
+        {guardian.profession && (
+          <div>
+            <p className="text-xs text-gray-400">Profession</p>
+            <p className="font-medium">{guardian.profession}</p>
+          </div>
+        )}
+        {guardian.email && (
+          <div>
+            <p className="text-xs text-gray-400">Email</p>
+            <p className="font-medium">{guardian.email}</p>
+          </div>
+        )}
+        {guardian.address && (
+          <div className="sm:col-span-2">
+            <p className="text-xs text-gray-400">Address</p>
+            <p className="font-medium">{guardian.address}</p>
+          </div>
+        )}
+      </div>
+      {guardian.studentGuardians.length > 1 && (
+        <div>
+          <p className="text-xs text-gray-400 mb-1">Other students</p>
+          <div className="flex flex-wrap gap-2">
+            {guardian.studentGuardians
+              .filter(sg => sg.student.id !== student.id)
+              .map(sg => (
+                <Link key={sg.student.id} href={`/dashboard/students/${sg.student.id}`}
+                  className="text-xs bg-[#1A2E6B]/5 text-[#1A2E6B] px-2 py-1 rounded hover:bg-[#1A2E6B]/10 transition">
+                  {sg.student.name} ({sg.student.studentId})
+                </Link>
+              ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 
@@ -84,57 +152,20 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
           {infoRow(<BookOpen className="w-4 h-4 text-[#1A2E6B]" />, "Class", student.class.name)}
           {infoRow(<Users className="w-4 h-4 text-[#1A2E6B]" />, "Batch", student.batch?.name || "—")}
           {infoRow(<FileText className="w-4 h-4 text-[#1A2E6B]" />, "Roll Number", student.roll || "—")}
+          {student.religion && infoRow(<FileText className="w-4 h-4 text-[#1A2E6B]" />, "Religion", student.religion)}
           {infoRow(<Calendar className="w-4 h-4 text-[#1A2E6B]" />, "Admission Date",
             new Date(student.admissionDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
           )}
           {student.notes && infoRow(<FileText className="w-4 h-4 text-[#1A2E6B]" />, "Notes", student.notes)}
         </div>
 
-        {/* Guardian card */}
-        {student.guardian && (
+        {/* Guardian cards */}
+        {(father || mother) && (
           <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 p-6">
             <h3 className="text-sm font-semibold text-[#1A2E6B] mb-4 pb-2 border-b">Guardian Information</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div>
-                <p className="text-xs text-gray-400">Name</p>
-                <p className="text-sm font-medium">{student.guardian.name}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-400">Relation</p>
-                <p className="text-sm font-medium">{student.guardian.relation}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-400">Phone</p>
-                <p className="text-sm font-medium">{student.guardian.phone}</p>
-              </div>
-              {student.guardian.altPhone && (
-                <div>
-                  <p className="text-xs text-gray-400">Alt. Phone</p>
-                  <p className="text-sm font-medium">{student.guardian.altPhone}</p>
-                </div>
-              )}
-              {student.guardian.address && (
-                <div className="sm:col-span-2">
-                  <p className="text-xs text-gray-400">Address</p>
-                  <p className="text-sm font-medium">{student.guardian.address}</p>
-                </div>
-              )}
-              {student.guardian.students.length > 1 && (
-                <div className="sm:col-span-2">
-                  <p className="text-xs text-gray-400 mb-1">Other students</p>
-                  <div className="flex flex-wrap gap-2">
-                    {student.guardian.students
-                      .filter(s => s.id !== student.id)
-                      .map(s => (
-                        <Link key={s.id} href={`/dashboard/students/${s.id}`}
-                          className="text-xs bg-[#1A2E6B]/5 text-[#1A2E6B] px-2 py-1 rounded hover:bg-[#1A2E6B]/10 transition">
-                          {s.name} ({s.studentId})
-                        </Link>
-                      ))
-                    }
-                  </div>
-                </div>
-              )}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {father && <GuardianCard guardian={father} role="Father" />}
+              {mother && <GuardianCard guardian={mother} role="Mother" />}
             </div>
           </div>
         )}
