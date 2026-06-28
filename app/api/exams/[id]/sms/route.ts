@@ -34,7 +34,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     where: marksWhere,
     include: {
       student: {
-        include: { guardian: true },
+        include: { guardians: { include: { guardian: { select: { name: true, phone: true } } } } },
       },
     },
   })
@@ -42,14 +42,19 @@ export async function POST(req: NextRequest, { params }: Params) {
   let sent = 0, failed = 0
 
   for (const mark of marks) {
-    const guardian = mark.student.guardian
-    if (!guardian?.phone) continue
+    const primaryGuardian =
+      mark.student.guardians.find(g => g.role === "FATHER")?.guardian ??
+      mark.student.guardians.find(g => g.role === "MOTHER")?.guardian ??
+      mark.student.guardians[0]?.guardian ?? null
+
+    const phone = primaryGuardian?.phone ?? mark.student.phone
+    if (!phone) continue
 
     const obtained = mark.isAbsent ? 0 : (mark.obtainedMarks ?? 0)
     const percentage = ((obtained / exam.totalMarks) * 100).toFixed(1)
 
     const message = renderTemplate(templateBody, {
-      guardian_name: guardian.name,
+      guardian_name: primaryGuardian?.name ?? "Guardian",
       student_name: mark.student.name,
       obtained: String(mark.isAbsent ? "Absent" : obtained),
       total: String(exam.totalMarks),
@@ -57,14 +62,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       exam_title: exam.title,
     })
 
-    await sendAndLog({
-      to: guardian.phone,
-      message,
-      studentId: mark.studentId,
-      examId,
-      orgId,
-    })
-
+    await sendAndLog({ to: phone, message, studentId: mark.studentId, examId, orgId })
     sent++
   }
 
