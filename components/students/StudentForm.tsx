@@ -251,7 +251,7 @@ export function StudentForm({ classes, initialData, mode }: Props) {
                 onChange={e => setBatchId(e.target.value ? Number(e.target.value) : null)}
                 options={batches.map(b => ({ value: b.id, label: b.name }))}
                 placeholder="Select batch"
-                disabled={!classId || batches.length === 0}
+                disabled={!classId}
               />
               <Input label="Roll Number" value={roll} onChange={e => setRoll(e.target.value)} placeholder="Optional" />
               <Input label="Admission Date" type="date" value={admissionDate} onChange={e => setAdmissionDate(e.target.value)} />
