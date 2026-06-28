@@ -12,10 +12,7 @@ export async function GET(req: NextRequest) {
   const month = searchParams.get("month") ? Number(searchParams.get("month")) : undefined
   const year = searchParams.get("year") ? Number(searchParams.get("year")) : undefined
 
-  const feeWhere: any = {
-    status: { in: ["PENDING", "PARTIAL", "OVERDUE"] },
-    orgId,
-  }
+  const feeWhere: any = { status: { in: ["PENDING", "PARTIAL", "OVERDUE"] }, orgId }
   if (month) feeWhere.month = month
   if (year) feeWhere.year = year
 
@@ -24,30 +21,30 @@ export async function GET(req: NextRequest) {
   if (batchId) studentWhere.batchId = batchId
 
   const students = await prisma.student.findMany({
-    where: {
-      ...studentWhere,
-      studentFees: { some: feeWhere },
-    },
+    where: { ...studentWhere, studentFees: { some: feeWhere } },
     include: {
       class: { select: { name: true } },
       batch: { select: { name: true } },
-      guardian: { select: { name: true, phone: true } },
+      guardians: { include: { guardian: { select: { name: true, phone: true } } } },
       studentFees: {
         where: feeWhere,
-        include: {
-          category: { select: { name: true } },
-          payments: { select: { amount: true } },
-        },
+        include: { category: { select: { name: true } }, payments: { select: { amount: true } } },
       },
     },
     orderBy: { name: "asc" },
   })
 
   const result = students.map(s => {
+    const primaryGuardian =
+      s.guardians.find(g => g.role === "FATHER")?.guardian ??
+      s.guardians.find(g => g.role === "MOTHER")?.guardian ??
+      s.guardians[0]?.guardian ?? null
+
     const totalDue = s.studentFees.reduce((sum, f) => {
       const paid = f.payments.reduce((ps, p) => ps + p.amount, 0)
       return sum + Math.max(0, f.amount - f.discount - paid)
     }, 0)
+
     return {
       id: s.id,
       studentId: s.studentId,
@@ -55,7 +52,7 @@ export async function GET(req: NextRequest) {
       phone: s.phone,
       class: s.class,
       batch: s.batch,
-      guardian: s.guardian,
+      guardian: primaryGuardian,
       totalDue,
       feeCount: s.studentFees.length,
       fees: s.studentFees.map(f => ({

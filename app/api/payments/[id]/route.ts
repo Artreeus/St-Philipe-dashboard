@@ -18,7 +18,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
             include: {
               class: { select: { name: true } },
               batch: { select: { name: true } },
-              guardian: { select: { name: true, phone: true } },
+              guardians: { include: { guardian: { select: { name: true, phone: true } } } },
             },
           },
           category: true,
@@ -28,5 +28,18 @@ export async function GET(_req: NextRequest, { params }: Params) {
     },
   })
   if (!payment) return NextResponse.json({ error: "Not found" }, { status: 404 })
-  return NextResponse.json(payment)
+
+  const student = payment.studentFee.student
+  const primaryGuardian =
+    student.guardians.find(g => g.role === "FATHER")?.guardian ??
+    student.guardians.find(g => g.role === "MOTHER")?.guardian ??
+    student.guardians[0]?.guardian ?? null
+
+  return NextResponse.json({
+    ...payment,
+    studentFee: {
+      ...payment.studentFee,
+      student: { ...student, guardian: primaryGuardian },
+    },
+  })
 }

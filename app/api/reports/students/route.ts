@@ -29,10 +29,17 @@ export async function GET(req: NextRequest) {
     include: {
       class: { select: { name: true } },
       batch: { select: { name: true } },
-      guardian: { select: { name: true, phone: true } },
+      guardians: { include: { guardian: { select: { name: true, phone: true } } } },
     },
     orderBy: [{ class: { order: "asc" } }, { name: "asc" }],
   })
 
-  return NextResponse.json(students)
+  const rows = students.map(s => ({
+    ...s,
+    guardian: s.guardians.find(g => g.role === "FATHER")?.guardian
+      ?? s.guardians.find(g => g.role === "MOTHER")?.guardian
+      ?? s.guardians[0]?.guardian ?? null,
+  }))
+
+  return NextResponse.json(rows)
 }
