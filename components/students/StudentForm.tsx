@@ -4,11 +4,18 @@ import { useRouter } from "next/navigation"
 import { Input, Select, Textarea } from "@/components/ui/Input"
 import { Button } from "@/components/ui/Button"
 import { PhotoUpload } from "./PhotoUpload"
-import { Search, UserPlus, X } from "lucide-react"
 
 interface Class { id: number; name: string }
 interface Batch { id: number; name: string; classId: number }
-interface Guardian { id: string; name: string; phone: string; relation: string; profession: string | null; altPhone: string | null; address: string | null }
+
+interface GuardianInput {
+  id?: string
+  name: string | null
+  phone: string | null
+  whatsapp: string | null
+  profession: string | null
+  email: string | null
+}
 
 interface StudentFormData {
   id?: string
@@ -20,13 +27,21 @@ interface StudentFormData {
   roll?: string
   admissionDate?: string
   notes?: string
-  guardian?: Guardian | null
+  religion?: string
+  father?: GuardianInput | null
+  mother?: GuardianInput | null
 }
 
 interface Props {
   classes: Class[]
   initialData?: StudentFormData
   mode: "create" | "edit"
+}
+
+const EMPTY_GUARDIAN: GuardianInput = { name: "", phone: "", whatsapp: "", profession: "", email: "" }
+
+function phoneOnly(val: string) {
+  return val.replace(/\D/g, "").slice(0, 11)
 }
 
 export function StudentForm({ classes, initialData, mode }: Props) {
@@ -40,6 +55,7 @@ export function StudentForm({ classes, initialData, mode }: Props) {
   const [classId, setClassId] = useState<number>(initialData?.classId ?? 0)
   const [batchId, setBatchId] = useState<number | null>(initialData?.batchId ?? null)
   const [roll, setRoll] = useState(initialData?.roll ?? "")
+  const [religion, setReligion] = useState(initialData?.religion ?? "")
   const [admissionDate, setAdmissionDate] = useState(
     initialData?.admissionDate
       ? new Date(initialData.admissionDate).toISOString().split("T")[0]
@@ -47,38 +63,49 @@ export function StudentForm({ classes, initialData, mode }: Props) {
   )
   const [notes, setNotes] = useState(initialData?.notes ?? "")
 
-  // Batches for selected class
   const [batches, setBatches] = useState<Batch[]>([])
-
   useEffect(() => {
     if (!classId) { setBatches([]); return }
     fetch(`/api/classes/${classId}/batches`).then(r => r.json()).then(setBatches)
   }, [classId])
 
-  // Guardian section
-  const [guardianMode, setGuardianMode] = useState<"existing" | "new" | "none">(
-    initialData?.guardian ? "existing" : "none"
+  // Father
+  const [fatherEnabled, setFatherEnabled] = useState(!!initialData?.father)
+  const [father, setFather] = useState<GuardianInput>(
+    initialData?.father ? { ...initialData.father } : { ...EMPTY_GUARDIAN }
   )
-  const [selectedGuardian, setSelectedGuardian] = useState<Guardian | null>(initialData?.guardian ?? null)
-  const [guardianSearch, setGuardianSearch] = useState("")
-  const [guardianResults, setGuardianResults] = useState<Guardian[]>([])
-  const [searching, setSearching] = useState(false)
-  const [newGuardian, setNewGuardian] = useState({
-    name: "", phone: "", relation: "Father", profession: "", altPhone: "", address: "",
-  })
 
-  async function searchGuardian() {
-    if (!guardianSearch.trim()) return
-    setSearching(true)
-    const res = await fetch(`/api/guardians?search=${encodeURIComponent(guardianSearch)}`)
-    setGuardianResults(await res.json())
-    setSearching(false)
-  }
+  // Mother
+  const [motherEnabled, setMotherEnabled] = useState(!!initialData?.mother)
+  const [mother, setMother] = useState<GuardianInput>(
+    initialData?.mother ? { ...initialData.mother } : { ...EMPTY_GUARDIAN }
+  )
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!name.trim()) { setError("Name is required"); return }
     if (!classId) { setError("Class is required"); return }
+
+    const fatherPayload = fatherEnabled && father.name?.trim() && father.phone?.trim() ? {
+      name: father.name.trim(),
+      phone: father.phone.trim(),
+      whatsapp: father.whatsapp?.trim() || null,
+      profession: father.profession?.trim() || "",
+      email: father.email?.trim() || null,
+    } : null
+
+    const motherPayload = motherEnabled && mother.name?.trim() && mother.phone?.trim() ? {
+      name: mother.name.trim(),
+      phone: mother.phone.trim(),
+      whatsapp: mother.whatsapp?.trim() || null,
+      profession: mother.profession?.trim() || "",
+      email: mother.email?.trim() || null,
+    } : null
+
+    if (!fatherPayload && !motherPayload) {
+      setError("At least one guardian (Father or Mother) must be filled with name and phone")
+      return
+    }
 
     setLoading(true); setError("")
 
@@ -91,19 +118,9 @@ export function StudentForm({ classes, initialData, mode }: Props) {
       roll: roll || null,
       admissionDate,
       notes: notes || null,
-    }
-
-    if (guardianMode === "existing" && selectedGuardian) {
-      payload.guardianId = selectedGuardian.id
-    } else if (guardianMode === "new" && newGuardian.name && newGuardian.phone) {
-      payload.newGuardian = {
-        name: newGuardian.name.trim(),
-        phone: newGuardian.phone.trim(),
-        relation: newGuardian.relation,
-        profession: newGuardian.profession || null,
-        altPhone: newGuardian.altPhone || null,
-        address: newGuardian.address || null,
-      }
+      religion: religion || null,
+      father: fatherPayload,
+      mother: motherPayload,
     }
 
     const url = mode === "create" ? "/api/students" : `/api/students/${initialData?.id}`
@@ -127,111 +144,156 @@ export function StudentForm({ classes, initialData, mode }: Props) {
     router.refresh()
   }
 
-  return (
-    <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
-      {/* Photo */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
-        <PhotoUpload value={photoUrl} onChange={setPhotoUrl} />
-      </div>
+  const GuardianSection = ({
+    label,
+    enabled,
+    onToggle,
+    data,
+    onChange,
+  }: {
+    label: string
+    enabled: boolean
+    onToggle: () => void
+    data: GuardianInput
+    onChange: (patch: Partial<GuardianInput>) => void
+  }) => (
+    <div className="border border-gray-200 rounded-xl overflow-hidden">
+      <button
+        type="button"
+        onClick={onToggle}
+        className={`w-full flex items-center justify-between px-4 py-3 text-sm font-semibold transition ${
+          enabled ? "bg-[#1A2E6B] text-white" : "bg-gray-50 text-gray-600 hover:bg-gray-100"
+        }`}
+      >
+        <span>{label}</span>
+        <span className={`text-xs px-2 py-0.5 rounded-full ${enabled ? "bg-white/20" : "bg-gray-200"}`}>
+          {enabled ? "Active" : "Add"}
+        </span>
+      </button>
 
-      {/* Basic Info */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
-        <h3 className="text-sm font-semibold text-[#1A2E6B] border-b pb-2">Student Information</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input label="Full Name" value={name} onChange={e => setName(e.target.value)} required placeholder="Student's full name" />
-          <Input label="Phone" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+880…" type="tel" />
-          <Select
-            label="Class"
-            required
-            value={classId || ""}
-            onChange={e => { setClassId(Number(e.target.value)); setBatchId(null) }}
-            options={classes.map(c => ({ value: c.id, label: c.name }))}
-            placeholder="Select class"
-          />
-          <Select
-            label="Batch"
-            value={batchId ?? ""}
-            onChange={e => setBatchId(e.target.value ? Number(e.target.value) : null)}
-            options={batches.map(b => ({ value: b.id, label: b.name }))}
-            placeholder="Select batch"
-            disabled={!classId || batches.length === 0}
-          />
-          <Input label="Roll Number" value={roll} onChange={e => setRoll(e.target.value)} placeholder="Optional" />
-          <Input label="Admission Date" type="date" value={admissionDate} onChange={e => setAdmissionDate(e.target.value)} />
-        </div>
-        <Textarea label="Notes" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional notes…" />
-      </div>
-
-      {/* Guardian */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
-        <div className="flex items-center justify-between border-b pb-2">
-          <h3 className="text-sm font-semibold text-[#1A2E6B]">Guardian</h3>
-          <div className="flex gap-2">
-            {(["none", "existing", "new"] as const).map(m => (
-              <button key={m} type="button" onClick={() => { setGuardianMode(m); setSelectedGuardian(null) }}
-                className={`px-3 py-1 rounded-full text-xs font-medium border transition ${guardianMode === m ? "bg-[#1A2E6B] text-white border-[#1A2E6B]" : "bg-white text-gray-500 border-gray-300 hover:border-[#1A2E6B]"}`}>
-                {m === "none" ? "None" : m === "existing" ? "Search Existing" : "Create New"}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {guardianMode === "existing" && (
-          <div className="space-y-3">
-            {selectedGuardian ? (
-              <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg px-3 py-2">
-                <div>
-                  <p className="text-sm font-medium text-gray-900">{selectedGuardian.name} <span className="text-gray-400 font-normal">({selectedGuardian.relation})</span></p>
-                  <p className="text-xs text-gray-500">{selectedGuardian.phone}</p>
-                </div>
-                <button type="button" onClick={() => setSelectedGuardian(null)} className="text-gray-400 hover:text-red-500"><X className="w-4 h-4" /></button>
-              </div>
-            ) : (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="Search by name or phone…"
-                  value={guardianSearch}
-                  onChange={e => setGuardianSearch(e.target.value)}
-                  onKeyDown={e => e.key === "Enter" && (e.preventDefault(), searchGuardian())}
-                  className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3DB8E8]"
-                />
-                <Button type="button" variant="outline" size="sm" onClick={searchGuardian} loading={searching}>
-                  <Search className="w-4 h-4" />
-                </Button>
-              </div>
-            )}
-            {guardianResults.length > 0 && !selectedGuardian && (
-              <div className="border border-gray-200 rounded-lg overflow-hidden">
-                {guardianResults.map(g => (
-                  <button key={g.id} type="button" onClick={() => { setSelectedGuardian(g); setGuardianResults([]) }}
-                    className="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50 border-b last:border-0 text-left">
-                    <span className="text-sm font-medium">{g.name} <span className="text-gray-400 font-normal">({g.relation})</span></span>
-                    <span className="text-xs text-gray-400">{g.phone}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {guardianMode === "new" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input label="Guardian Name" value={newGuardian.name} onChange={e => setNewGuardian(g => ({...g, name: e.target.value}))} required placeholder="Full name" />
-            <Input label="Phone" value={newGuardian.phone} onChange={e => setNewGuardian(g => ({...g, phone: e.target.value}))} required type="tel" />
-            <Select
-              label="Relation"
-              value={newGuardian.relation}
-              onChange={e => setNewGuardian(g => ({...g, relation: e.target.value}))}
-              options={["Father","Mother","Guardian","Uncle","Aunt","Sibling"].map(r => ({ value: r, label: r }))}
+      {enabled && (
+        <div className="p-4 space-y-3 bg-white">
+          <div className="grid grid-cols-1 gap-3">
+            <Input
+              label="Name *"
+              value={data.name ?? ""}
+              onChange={e => onChange({ name: e.target.value })}
+              placeholder="Full name"
             />
-            <Input label="Profession" value={newGuardian.profession} onChange={e => setNewGuardian(g => ({...g, profession: e.target.value}))} placeholder="e.g. Teacher, Businessman" />
-            <Input label="Alt. Phone" value={newGuardian.altPhone} onChange={e => setNewGuardian(g => ({...g, altPhone: e.target.value}))} />
-            <div className="sm:col-span-2">
-              <Input label="Address" value={newGuardian.address} onChange={e => setNewGuardian(g => ({...g, address: e.target.value}))} />
-            </div>
+            <Input
+              label="Phone *"
+              value={data.phone ?? ""}
+              onChange={e => onChange({ phone: phoneOnly(e.target.value) })}
+              type="tel"
+              placeholder="01XXXXXXXXX"
+              maxLength={11}
+            />
+            <Input
+              label="WhatsApp"
+              value={data.whatsapp ?? ""}
+              onChange={e => onChange({ whatsapp: phoneOnly(e.target.value) })}
+              type="tel"
+              placeholder="01XXXXXXXXX"
+              maxLength={11}
+            />
+            <Input
+              label="Profession *"
+              value={data.profession ?? ""}
+              onChange={e => onChange({ profession: e.target.value })}
+              placeholder="e.g. Teacher, Businessman"
+            />
+            <Input
+              label="Email"
+              value={data.email ?? ""}
+              onChange={e => onChange({ email: e.target.value })}
+              type="email"
+              placeholder="optional@email.com"
+            />
           </div>
-        )}
+        </div>
+      )}
+    </div>
+  )
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+
+        {/* Left: Photo + Student Info */}
+        <div className="lg:col-span-2 space-y-6">
+          <div className="bg-white rounded-xl border border-gray-200 p-5">
+            <PhotoUpload value={photoUrl} onChange={setPhotoUrl} />
+          </div>
+
+          <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-[#1A2E6B] border-b pb-2">Student Information</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input label="Full Name" value={name} onChange={e => setName(e.target.value)} required placeholder="Student's full name" />
+              <Input
+                label="Phone"
+                value={phone}
+                onChange={e => setPhone(phoneOnly(e.target.value))}
+                placeholder="01XXXXXXXXX"
+                type="tel"
+                maxLength={11}
+              />
+              <Select
+                label="Class"
+                required
+                value={classId || ""}
+                onChange={e => { setClassId(Number(e.target.value)); setBatchId(null) }}
+                options={classes.map(c => ({ value: c.id, label: c.name }))}
+                placeholder="Select class"
+              />
+              <Select
+                label="Batch"
+                value={batchId ?? ""}
+                onChange={e => setBatchId(e.target.value ? Number(e.target.value) : null)}
+                options={batches.map(b => ({ value: b.id, label: b.name }))}
+                placeholder="Select batch"
+                disabled={!classId || batches.length === 0}
+              />
+              <Input label="Roll Number" value={roll} onChange={e => setRoll(e.target.value)} placeholder="Optional" />
+              <Input label="Admission Date" type="date" value={admissionDate} onChange={e => setAdmissionDate(e.target.value)} />
+              <Select
+                label="Religion"
+                value={religion}
+                onChange={e => setReligion(e.target.value)}
+                options={[
+                  { value: "Islam", label: "Islam" },
+                  { value: "Hindu", label: "Hindu" },
+                  { value: "Christian", label: "Christian" },
+                  { value: "Buddhist", label: "Buddhist" },
+                ]}
+                placeholder="Select religion"
+              />
+            </div>
+            <Textarea label="Notes" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional notes…" />
+          </div>
+        </div>
+
+        {/* Right: Guardians */}
+        <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+          <h3 className="text-sm font-semibold text-[#1A2E6B] border-b pb-2">Guardian Information</h3>
+          <p className="text-xs text-gray-400">At least one guardian is required.</p>
+
+          <GuardianSection
+            label="Father"
+            enabled={fatherEnabled}
+            onToggle={() => setFatherEnabled(v => !v)}
+            data={father}
+            onChange={patch => setFather(f => ({ ...f, ...patch }))}
+          />
+
+          <GuardianSection
+            label="Mother"
+            enabled={motherEnabled}
+            onToggle={() => setMotherEnabled(v => !v)}
+            data={mother}
+            onChange={patch => setMother(m => ({ ...m, ...patch }))}
+          />
+        </div>
+
       </div>
 
       {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{error}</p>}
