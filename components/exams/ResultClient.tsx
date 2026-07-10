@@ -5,7 +5,9 @@ import Image from "next/image"
 import { Button } from "@/components/ui/Button"
 import { Badge } from "@/components/ui/Badge"
 import { Modal } from "@/components/ui/Modal"
-import { Send, Download, MessageSquare, Pencil } from "lucide-react"
+import { Send, Download, MessageSquare, Pencil, FileText } from "lucide-react"
+import jsPDF from "jspdf"
+import autoTable from "jspdf-autotable"
 
 interface MarkRow {
   id: number
@@ -63,18 +65,46 @@ export function ResultClient({ examId, totalMarks, status, marks, examTitle, sms
     router.refresh()
   }
 
+  const scoredMarks = marks.filter(m => !m.isAbsent && m.obtainedMarks !== null)
+
   function exportCsv() {
     const header = "Rank,Name,Student ID,Roll,Marks,Percentage,Remarks"
-    const rows = marks.map(m => {
-      const obtained = m.isAbsent ? "Absent" : (m.obtainedMarks ?? "")
-      const pct = m.isAbsent || m.obtainedMarks === null ? "" : ((m.obtainedMarks / totalMarks) * 100).toFixed(1) + "%"
-      return [m.rank ?? "", m.student.name, m.student.studentId, m.student.roll ?? "", obtained, pct, m.remarks ?? ""].join(",")
+    const rows = scoredMarks.map(m => {
+      const pct = ((m.obtainedMarks! / totalMarks) * 100).toFixed(1) + "%"
+      return [m.rank ?? "", m.student.name, m.student.studentId, m.student.roll ?? "", m.obtainedMarks, pct, m.remarks ?? ""].join(",")
     })
     const csv = [header, ...rows].join("\n")
     const blob = new Blob([csv], { type: "text/csv" })
     const url = URL.createObjectURL(blob)
     const a = document.createElement("a"); a.href = url; a.download = `${examTitle}.csv`; a.click()
     URL.revokeObjectURL(url)
+  }
+
+  function exportPdf() {
+    const doc = new jsPDF()
+    doc.setFontSize(14)
+    doc.text(examTitle, 14, 15)
+    doc.setFontSize(10)
+    doc.setTextColor(120)
+    doc.text(`Total Marks: ${totalMarks}`, 14, 21)
+
+    autoTable(doc, {
+      startY: 26,
+      head: [["Rank", "Student", "Student ID", "Roll", "Marks", "%", "Remarks"]],
+      body: scoredMarks.map(m => [
+        m.rank ?? "—",
+        m.student.name,
+        m.student.studentId,
+        m.student.roll ?? "—",
+        `${m.obtainedMarks} / ${totalMarks}`,
+        `${((m.obtainedMarks! / totalMarks) * 100).toFixed(1)}%`,
+        m.remarks ?? "—",
+      ]),
+      headStyles: { fillColor: [26, 46, 107] },
+      styles: { fontSize: 9 },
+    })
+
+    doc.save(`${examTitle}.pdf`)
   }
 
   return (
@@ -107,6 +137,9 @@ export function ResultClient({ examId, totalMarks, status, marks, examTitle, sms
         )}
         <Button size="sm" variant="outline" onClick={exportCsv}>
           <Download className="w-3.5 h-3.5" /> Export CSV
+        </Button>
+        <Button size="sm" variant="outline" onClick={exportPdf}>
+          <FileText className="w-3.5 h-3.5" /> Export PDF
         </Button>
         <Button size="sm" variant="outline" onClick={() => window.print()}>
           Print
