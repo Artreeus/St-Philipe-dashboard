@@ -19,10 +19,13 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ i
   const { id } = await params
   const examId = Number(id)
 
-  const exam = await prisma.exam.findFirst({
-    where: { id: examId, orgId },
-    include: { class: true, batch: true },
-  })
+  const [exam, org] = await Promise.all([
+    prisma.exam.findFirst({
+      where: { id: examId, orgId },
+      include: { class: true, batch: true },
+    }),
+    prisma.organization.findUnique({ where: { id: orgId }, select: { name: true } }),
+  ])
   if (!exam) notFound()
 
   const subtitle = `${TYPE_LABELS[exam.type]} · ${exam.class.name}${exam.batch ? " · " + exam.batch.name : ""} · ${new Date(exam.examDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`
@@ -81,6 +84,7 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ i
         status={exam.status}
         marks={marks as any}
         examTitle={exam.title}
+        orgName={org?.name ?? "St. Philipe Academic"}
         smsTemplate={smsTemplate ? { name: smsTemplate.name, body: smsTemplate.body, variables: smsTemplate.variables } : null}
       />
     </div>

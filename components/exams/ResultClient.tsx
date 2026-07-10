@@ -28,7 +28,17 @@ interface Props {
   status: string
   marks: MarkRow[]
   examTitle: string
+  orgName: string
   smsTemplate: SmsTemplate | null
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image()
+    img.onload = () => resolve(img)
+    img.onerror = reject
+    img.src = src
+  })
 }
 
 function renderPreview(body: string, examTitle: string, totalMarks: number) {
@@ -42,7 +52,7 @@ function renderPreview(body: string, examTitle: string, totalMarks: number) {
     .replace(/\{result\}/g, "—")
 }
 
-export function ResultClient({ examId, totalMarks, status, marks, examTitle, smsTemplate }: Props) {
+export function ResultClient({ examId, totalMarks, status, marks, examTitle, orgName, smsTemplate }: Props) {
   const router = useRouter()
   const [sending, setSending] = useState(false)
   const [sentCount, setSentCount] = useState<number | null>(null)
@@ -80,16 +90,28 @@ export function ResultClient({ examId, totalMarks, status, marks, examTitle, sms
     URL.revokeObjectURL(url)
   }
 
-  function exportPdf() {
+  async function exportPdf() {
     const doc = new jsPDF()
+
+    try {
+      const logo = await loadImage("/St-philipes-main-logo.png")
+      doc.addImage(logo, "PNG", 14, 10, 16, 16)
+    } catch {
+      // logo optional — continue without it if it fails to load
+    }
+
+    doc.setFontSize(13)
+    doc.setTextColor(26, 46, 107)
+    doc.text(orgName, 34, 17)
     doc.setFontSize(14)
-    doc.text(examTitle, 14, 15)
+    doc.setTextColor(0)
+    doc.text(examTitle, 34, 25)
     doc.setFontSize(10)
     doc.setTextColor(120)
-    doc.text(`Total Marks: ${totalMarks}`, 14, 21)
+    doc.text(`Total Marks: ${totalMarks}`, 34, 31)
 
     autoTable(doc, {
-      startY: 26,
+      startY: 36,
       head: [["Rank", "Student", "Student ID", "Roll", "Marks", "%", "Remarks"]],
       body: scoredMarks.map(m => [
         m.rank ?? "—",
