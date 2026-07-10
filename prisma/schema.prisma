@@ -27,6 +27,7 @@ model Organization {
   exams         Exam[]
   feeCategories FeeCategory[]
   studentFees   StudentFee[]
+  feePayments   FeePayment[]
   expenses      Expense[]
   smsTemplates  SmsTemplate[]
   smsLogs       SmsLog[]
@@ -80,6 +81,7 @@ model User {
   batches     Batch[]
   exams       Exam[]
   payments    Payment[]
+  feePayments FeePayment[]
   auditLogs   AuditLog[]
   expenses    Expense[]
   createdAt   DateTime           @default(now())
@@ -205,6 +207,7 @@ model Student {
   marks           Mark[]
   smsLogs         SmsLog[]
   studentFees     StudentFee[]
+  feePayments     FeePayment[]
   guardians       StudentGuardian[]
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
@@ -271,6 +274,8 @@ model Mark {
 
 enum PaymentMethod {
   CASH
+  BKASH
+  NAGAD
   BANK_TRANSFER
   MOBILE_BANKING
   CHEQUE
@@ -334,6 +339,28 @@ model Payment {
   collectedBy   User          @relation(fields: [collectedById], references: [id])
   notes         String?
   createdAt     DateTime      @default(now())
+}
+
+// Simplified ad-hoc payment log — replaces FeeCategory/StudentFee/Payment for new payments.
+// Historical FeeCategory/StudentFee/Payment rows above are kept but no longer written to.
+model FeePayment {
+  id            Int           @id @default(autoincrement())
+  studentId     String
+  student       Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  orgId         String
+  org           Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  amount        Float
+  method        PaymentMethod @default(CASH)
+  months        Int[]
+  year          Int
+  paidAt        DateTime      @default(now())
+  receiptNumber String        @unique
+  collectedById String
+  collectedBy   User          @relation(fields: [collectedById], references: [id])
+  createdAt     DateTime      @default(now())
+
+  @@index([studentId])
+  @@index([orgId])
 }
 
 // ─── SMS ─────────────────────────────────────────────────────────────────────

@@ -3,9 +3,7 @@ import { NextResponse } from "next/server"
 import type { RoleName } from "@prisma/client"
 
 const ROLE_ROUTES: Record<string, RoleName[]> = {
-  "/dashboard/fees":       ["SUPER_ADMIN", "ACCOUNTANT"],
-  "/dashboard/payments":   ["SUPER_ADMIN", "ACCOUNTANT"],
-  "/dashboard/dues":       ["SUPER_ADMIN", "ADMIN", "ACCOUNTANT"],
+  "/dashboard/fees":       ["SUPER_ADMIN", "ADMIN", "ACCOUNTANT"],
   "/dashboard/settings":   ["SUPER_ADMIN"],
   "/dashboard/staff":      ["SUPER_ADMIN"],
   "/dashboard/notices":    ["SUPER_ADMIN", "ADMIN", "SMS_MANAGER"],
@@ -16,7 +14,6 @@ const ROLE_ROUTES: Record<string, RoleName[]> = {
   "/dashboard/exams":      ["SUPER_ADMIN", "ADMIN", "TEACHER", "READ_ONLY"],
   "/dashboard/marks":      ["SUPER_ADMIN", "ADMIN", "TEACHER"],
   "/dashboard/guardians":  ["SUPER_ADMIN", "ADMIN", "RECEPTIONIST"],
-  "/dashboard/fee-status": ["SUPER_ADMIN", "ADMIN", "ACCOUNTANT"],
   "/dashboard/expenses":   ["SUPER_ADMIN", "ADMIN", "ACCOUNTANT"],
 }
 

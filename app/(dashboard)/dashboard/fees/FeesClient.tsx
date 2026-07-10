@@ -1,245 +1,387 @@
 "use client"
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import Image from "next/image"
 import { useRouter } from "next/navigation"
+import jsPDF from "jspdf"
+import { loadImageAsDataUrl } from "@/lib/pdf"
+import { MONTH_SHORT } from "@/lib/receipt"
 import { Button } from "@/components/ui/Button"
+import { Input, Select } from "@/components/ui/Input"
 import { Modal } from "@/components/ui/Modal"
-import { Input, Select, Textarea } from "@/components/ui/Input"
-import { Badge } from "@/components/ui/Badge"
-import { Plus, Pencil, Trash2, RefreshCw } from "lucide-react"
-import { MonthYearPicker } from "@/components/ui/MonthYearPicker"
+import { EmptyState } from "@/components/ui/EmptyState"
+import { Wallet, GraduationCap, ChevronLeft, ChevronRight, CheckCircle2, Download } from "lucide-react"
 
-interface FeeCategory {
-  id: number
+interface StudentRow {
+  id: string
   name: string
-  amount: number
-  isRecurring: boolean
-  description: string | null
-  isActive: boolean
-  _count: { studentFees: number }
+  roll: string | null
+  photoUrl: string | null
+  class: { id: number; name: string }
+  batch: { id: number; name: string } | null
 }
-interface Batch { id: number; name: string }
-interface Class { id: number; name: string; batches: Batch[] }
 
-export function FeesClient({ categories: initial, classes }: { categories: FeeCategory[]; classes: Class[] }) {
+interface SearchResult {
+  id: string
+  name: string
+  roll: string | null
+  class: { name: string }
+  batch: { name: string } | null
+}
+
+interface PaymentResult {
+  receiptNumber: string
+  amount: number
+  months: number[]
+  year: number
+  paidAt: string
+  student: { name: string; roll: string | null; class: { name: string }; batch: { name: string } | null }
+}
+
+interface Props {
+  students: StudentRow[]
+  total: number
+  page: number
+  pages: number
+}
+
+const METHODS = [
+  { value: "CASH", label: "Cash" },
+  { value: "BKASH", label: "bKash" },
+  { value: "NAGAD", label: "Nagad" },
+  { value: "BANK_TRANSFER", label: "Bank" },
+]
+
+function todayIso() {
+  return new Date().toISOString().split("T")[0]
+}
+
+export function FeesClient({ students, total, page, pages }: Props) {
   const router = useRouter()
-  const [tab, setTab] = useState<"categories" | "assign">("categories")
-  const [categories, setCategories] = useState(initial)
 
-  // Category modal state
-  const [showCatModal, setShowCatModal] = useState(false)
-  const [editingCat, setEditingCat] = useState<FeeCategory | null>(null)
-  const [catName, setCatName] = useState("")
-  const [catAmount, setCatAmount] = useState("")
-  const [catRecurring, setCatRecurring] = useState(true)
-  const [catDesc, setCatDesc] = useState("")
-  const [catSaving, setCatSaving] = useState(false)
-  const [catError, setCatError] = useState("")
+  const [modalOpen, setModalOpen] = useState(false)
+  const [selectedStudent, setSelectedStudent] = useState<SearchResult | StudentRow | null>(null)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([])
+  const [searching, setSearching] = useState(false)
 
-  function openCreate() {
-    setEditingCat(null); setCatName(""); setCatAmount(""); setCatRecurring(true); setCatDesc(""); setCatError("")
-    setShowCatModal(true)
-  }
-  function openEdit(c: FeeCategory) {
-    setEditingCat(c); setCatName(c.name); setCatAmount(String(c.amount)); setCatRecurring(c.isRecurring); setCatDesc(c.description ?? ""); setCatError("")
-    setShowCatModal(true)
-  }
+  const [paidAt, setPaidAt] = useState(todayIso())
+  const [method, setMethod] = useState("CASH")
+  const [amount, setAmount] = useState("")
+  const [months, setMonths] = useState<number[]>([])
 
-  async function saveCat() {
-    if (!catName || !catAmount) { setCatError("Name and amount required"); return }
-    setCatSaving(true); setCatError("")
-    if (editingCat) {
-      const res = await fetch(`/api/fee-categories/${editingCat.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: catName, amount: Number(catAmount), isRecurring: catRecurring, description: catDesc }),
-      })
-      const data = await res.json()
-      if (!res.ok) { setCatError(data.error ?? "Failed"); setCatSaving(false); return }
-      setCategories(prev => prev.map(c => c.id === editingCat.id ? { ...c, ...data } : c))
-    } else {
-      const res = await fetch("/api/fee-categories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: catName, amount: Number(catAmount), isRecurring: catRecurring, description: catDesc }),
-      })
-      const data = await res.json()
-      if (!res.ok) { setCatError(data.error ?? "Failed"); setCatSaving(false); return }
-      setCategories(prev => [...prev, { ...data, _count: { studentFees: 0 } }])
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState("")
+  const [result, setResult] = useState<PaymentResult | null>(null)
+
+  useEffect(() => {
+    if (!searchQuery.trim() || selectedStudent) {
+      setSearchResults([])
+      return
     }
-    setCatSaving(false); setShowCatModal(false); router.refresh()
+    setSearching(true)
+    const handle = setTimeout(async () => {
+      const res = await fetch(`/api/students?search=${encodeURIComponent(searchQuery)}`)
+      const data = await res.json()
+      setSearchResults((data.students ?? []).slice(0, 8))
+      setSearching(false)
+    }, 300)
+    return () => clearTimeout(handle)
+  }, [searchQuery, selectedStudent])
+
+  function openModal(student: StudentRow | null) {
+    setSelectedStudent(student)
+    setSearchQuery("")
+    setSearchResults([])
+    setPaidAt(todayIso())
+    setMethod("CASH")
+    setAmount("")
+    setMonths([])
+    setError("")
+    setResult(null)
+    setModalOpen(true)
   }
 
-  async function deleteCat(id: number) {
-    if (!confirm("Delete this category?")) return
-    const res = await fetch(`/api/fee-categories/${id}`, { method: "DELETE" })
-    const data = await res.json()
-    if (!res.ok) { alert(data.error); return }
-    setCategories(prev => prev.filter(c => c.id !== id))
+  function closeModal() {
+    setModalOpen(false)
   }
 
-  // Bulk assign state
-  const [assignClassId, setAssignClassId] = useState<number>(0)
-  const [assignBatchId, setAssignBatchId] = useState<number | null>(null)
-  const [assignCatId, setAssignCatId] = useState<number>(0)
-  const [assignMonth, setAssignMonth] = useState<number>(new Date().getMonth() + 1)
-  const [assignYear, setAssignYear] = useState<number>(new Date().getFullYear())
-  const [assignDueDate, setAssignDueDate] = useState("")
-  const [assignDiscount, setAssignDiscount] = useState("0")
-  const [assigning, setAssigning] = useState(false)
-  const [assignResult, setAssignResult] = useState<{ created: number; skipped: number } | null>(null)
-  const [assignError, setAssignError] = useState("")
+  function toggleMonth(m: number) {
+    setMonths(prev => (prev.includes(m) ? prev.filter(x => x !== m) : [...prev, m].sort((a, b) => a - b)))
+  }
 
-  const selectedClass = classes.find(c => c.id === assignClassId)
-
-  async function bulkAssign(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!assignClassId || !assignCatId) { setAssignError("Class and category required"); return }
-    setAssigning(true); setAssignError(""); setAssignResult(null)
-    const res = await fetch("/api/student-fees/bulk", {
+    if (!selectedStudent) { setError("Select a student"); return }
+    if (!amount || Number(amount) <= 0) { setError("Enter a valid amount"); return }
+    if (months.length === 0) { setError("Select at least one month"); return }
+
+    setSaving(true)
+    setError("")
+    const res = await fetch("/api/fee-payments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        classId: assignClassId,
-        batchId: assignBatchId,
-        categoryId: assignCatId,
-        month: assignMonth,
-        year: assignYear,
-        dueDate: assignDueDate || null,
-        discount: Number(assignDiscount),
-      }),
+      body: JSON.stringify({ studentId: selectedStudent.id, amount: Number(amount), method, months, paidAt }),
     })
     const data = await res.json()
-    setAssigning(false)
-    if (!res.ok) { setAssignError(data.error ?? "Failed"); return }
-    setAssignResult(data)
+    setSaving(false)
+    if (!res.ok) {
+      setError(data.error ?? "Failed to record payment")
+      return
+    }
+    setResult(data)
+    router.refresh()
+  }
+
+  async function downloadInvoice(payment: PaymentResult) {
+    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a5" })
+    const w = doc.internal.pageSize.getWidth()
+    const h = doc.internal.pageSize.getHeight()
+
+    doc.setDrawColor(190, 50, 50)
+    doc.setLineWidth(0.6)
+    doc.rect(6, 6, w - 12, h - 12)
+
+    try {
+      const logo = await loadImageAsDataUrl("/St-philipes-main-logo.png")
+      doc.saveGraphicsState()
+      doc.setGState(new (doc as any).GState({ opacity: 0.08 }))
+      const size = 70
+      doc.addImage(logo, "PNG", w / 2 - size / 2, h / 2 - size / 2, size, size)
+      doc.restoreGraphicsState()
+    } catch {
+      // watermark optional
+    }
+
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(20)
+    doc.setTextColor(26, 46, 107)
+    doc.text("John Sir's Insights", w / 2, 17, { align: "center" })
+
+    doc.setFontSize(9)
+    doc.setTextColor(190, 40, 40)
+    doc.text("(Unleash Your Potential, Illuminate Your Path)", w / 2, 23, { align: "center" })
+
+    doc.setTextColor(0, 0, 0)
+    doc.text("Mobile: 01959-290578", w / 2, 28, { align: "center" })
+
+    const section = `${payment.student.class.name}${payment.student.batch ? " - " + payment.student.batch.name : ""}`
+    const paidDate = new Date(payment.paidAt)
+    const dateLabel = `${String(paidDate.getDate()).padStart(2, "0")}.${String(paidDate.getMonth() + 1).padStart(2, "0")}.${String(paidDate.getFullYear()).slice(-2)}`
+    const monthsLabel = payment.months.map(m => `${MONTH_SHORT[m - 1]}-${String(payment.year).slice(-2)}`).join(", ")
+
+    let y = 40
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(11)
+    doc.setTextColor(20, 20, 20)
+    doc.text("Dear,", 16, y); y += 7
+    doc.text(`Name : ${payment.student.name}`, 16, y); y += 7
+    doc.text(`Section : ${section}`, 16, y); y += 7
+    doc.text(`Roll : ${payment.student.roll ?? "-"}`, 16, y); y += 7
+    doc.text(`Date : ${dateLabel}`, 16, y); y += 9
+
+    doc.setFont("helvetica", "bold")
+    const lines = doc.splitTextToSize(`Your Payment for ${monthsLabel} fees has been received.`, w - 32)
+    doc.text(lines, 16, y); y += lines.length * 6 + 4
+
+    doc.setFont("helvetica", "normal")
+    doc.text("Thanks,", 16, y)
+
+    doc.setFont("helvetica", "italic")
+    doc.setFontSize(13)
+    doc.text("— John", w - 30, h - 14)
+
+    doc.save(`Invoice-${payment.receiptNumber}.pdf`)
+  }
+
+  function goPage(p: number) {
+    const params = new URLSearchParams(window.location.search)
+    params.set("page", String(p))
+    router.push(`?${params.toString()}`)
   }
 
   return (
     <div>
-      {/* Tabs */}
-      <div className="flex gap-1 mb-5 bg-gray-100 rounded-xl p-1 w-fit">
-        {(["categories", "assign"] as const).map(t => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition ${tab === t ? "bg-white text-[#1A2E6B] shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
-            {t === "categories" ? "Fee Categories" : "Assign Monthly Fee"}
-          </button>
-        ))}
+      <div className="flex items-center justify-end mb-4">
+        <Button size="sm" onClick={() => openModal(null)}>
+          <Wallet className="w-4 h-4" /> Record Payment
+        </Button>
       </div>
 
-      {/* Fee Categories tab */}
-      {tab === "categories" && (
-        <div>
-          <div className="flex justify-end mb-3">
-            <Button size="sm" onClick={openCreate}><Plus className="w-4 h-4" /> New Category</Button>
-          </div>
-          {categories.length === 0 ? (
-            <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-400">No fee categories yet.</div>
-          ) : (
-            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                    <th className="text-left px-4 py-3">Category</th>
-                    <th className="text-left px-4 py-3">Amount (BDT)</th>
-                    <th className="text-left px-4 py-3">Type</th>
-                    <th className="text-left px-4 py-3">Assigned</th>
-                    <th className="text-left px-4 py-3">Status</th>
-                    <th className="text-right px-4 py-3">Actions</th>
+      {students.length === 0 ? (
+        <EmptyState icon={GraduationCap} title="No students found" description="Try adjusting your filters." />
+      ) : (
+        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-200">
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Student</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Roll</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Class / Batch</th>
+                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {students.map(s => (
+                  <tr key={s.id} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        {s.photoUrl ? (
+                          <Image src={s.photoUrl} alt={s.name} width={32} height={32} className="w-8 h-8 rounded-full object-cover flex-shrink-0" />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-[#1A2E6B]/10 flex items-center justify-center flex-shrink-0">
+                            <span className="text-[#1A2E6B] text-xs font-bold">{s.name.charAt(0)}</span>
+                          </div>
+                        )}
+                        <p className="font-medium text-gray-900">{s.name}</p>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-gray-600">{s.roll ?? "—"}</td>
+                    <td className="px-4 py-3">
+                      <p className="text-gray-800">{s.class.name}</p>
+                      {s.batch && <p className="text-xs text-gray-400">{s.batch.name}</p>}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Button size="sm" variant="outline" onClick={() => openModal(s)}>
+                        <Wallet className="w-3.5 h-3.5" /> Pay
+                      </Button>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {categories.map(c => (
-                    <tr key={c.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-gray-900">{c.name}</p>
-                        {c.description && <p className="text-xs text-gray-400">{c.description}</p>}
-                      </td>
-                      <td className="px-4 py-3 font-mono font-semibold text-[#1A2E6B]">{c.amount.toLocaleString()}</td>
-                      <td className="px-4 py-3">
-                        <Badge variant={c.isRecurring ? "secondary" : "accent"}>{c.isRecurring ? "Monthly" : "One-time"}</Badge>
-                      </td>
-                      <td className="px-4 py-3 text-gray-500">{c._count.studentFees} students</td>
-                      <td className="px-4 py-3">
-                        <Badge variant={c.isActive ? "active" : "inactive"}>{c.isActive ? "Active" : "Inactive"}</Badge>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex justify-end gap-1">
-                          <button onClick={() => openEdit(c)} className="p-1.5 text-gray-400 hover:text-[#1A2E6B] rounded hover:bg-gray-100"><Pencil className="w-3.5 h-3.5" /></button>
-                          <button onClick={() => deleteCat(c.id)} className="p-1.5 text-gray-400 hover:text-red-500 rounded hover:bg-gray-100"><Trash2 className="w-3.5 h-3.5" /></button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* Assign tab */}
-      {tab === "assign" && (
-        <form onSubmit={bulkAssign} className="max-w-lg space-y-4">
-          <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
-            <h3 className="text-sm font-semibold text-[#1A2E6B] border-b pb-2">Bulk Assign Monthly Fee</h3>
-            <p className="text-xs text-gray-400">Assigns the selected fee category to all active students in the chosen class/batch for a specific month. Existing assignments are skipped.</p>
+      {pages > 1 && (
+        <div className="flex items-center justify-between mt-4 text-sm text-gray-500">
+          <p>Showing {(page - 1) * 20 + 1}–{Math.min(page * 20, total)} of {total}</p>
+          <div className="flex items-center gap-1">
+            <button onClick={() => goPage(page - 1)} disabled={page === 1} className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-40">
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            {Array.from({ length: Math.min(pages, 5) }, (_, i) => {
+              const p = page <= 3 ? i + 1 : page + i - 2
+              if (p < 1 || p > pages) return null
+              return (
+                <button key={p} onClick={() => goPage(p)}
+                  className={`w-8 h-8 rounded text-sm font-medium ${p === page ? "bg-[#1A2E6B] text-white" : "hover:bg-gray-100"}`}>
+                  {p}
+                </button>
+              )
+            })}
+            <button onClick={() => goPage(page + 1)} disabled={page === pages} className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-40">
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <Modal open={modalOpen} onClose={closeModal} title={result ? "Payment Recorded" : "Record Payment"}>
+        {result ? (
+          <div className="space-y-4 text-center py-2">
+            <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto" />
+            <div>
+              <p className="text-sm font-semibold text-gray-900">
+                Payment of BDT {result.amount.toLocaleString()} recorded for {result.student.name}.
+              </p>
+              <p className="text-xs text-gray-400 mt-1">
+                {result.months.map(m => MONTH_SHORT[m - 1]).join(", ")} {result.year} · Receipt {result.receiptNumber}
+              </p>
+            </div>
+            <div className="flex gap-2 justify-center pt-1">
+              <Button size="sm" onClick={() => downloadInvoice(result)}>
+                <Download className="w-3.5 h-3.5" /> Download Invoice
+              </Button>
+              <Button size="sm" variant="outline" onClick={closeModal}>Done</Button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{error}</p>}
+
+            {!selectedStudent ? (
+              <div className="space-y-2">
+                <Input
+                  label="Student Name"
+                  placeholder="Start typing a name…"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  autoFocus
+                />
+                {searching && <p className="text-xs text-gray-400">Searching…</p>}
+                {searchResults.length > 0 && (
+                  <div className="border border-gray-200 rounded-lg divide-y divide-gray-100 max-h-56 overflow-y-auto">
+                    {searchResults.map(s => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => { setSelectedStudent(s); setSearchQuery(""); setSearchResults([]) }}
+                        className="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50 text-left"
+                      >
+                        <span className="text-sm font-medium text-gray-800">{s.name}</span>
+                        <span className="text-xs text-gray-400">
+                          {s.class?.name}{s.batch ? " · " + s.batch.name : ""}{s.roll ? " · Roll " + s.roll : ""}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg p-3">
+                <div>
+                  <p className="text-sm font-semibold text-gray-900">{selectedStudent.name}</p>
+                  <p className="text-xs text-gray-400">
+                    {selectedStudent.class?.name}
+                    {selectedStudent.batch ? " · " + selectedStudent.batch.name : ""}
+                    {selectedStudent.roll ? " · Roll " + selectedStudent.roll : ""}
+                  </p>
+                </div>
+                <button type="button" onClick={() => setSelectedStudent(null)} className="text-xs font-medium text-[#1A2E6B] hover:underline">
+                  Change
+                </button>
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-4">
-              <Select label="Class" required value={assignClassId || ""} onChange={e => { setAssignClassId(Number(e.target.value)); setAssignBatchId(null) }}
-                options={classes.map(c => ({ value: c.id, label: c.name }))} placeholder="Select class" />
-              <Select label="Batch (optional)" value={assignBatchId ?? ""} onChange={e => setAssignBatchId(e.target.value ? Number(e.target.value) : null)}
-                options={selectedClass?.batches.map(b => ({ value: b.id, label: b.name })) ?? []} placeholder="All batches" disabled={!assignClassId} />
+              <Input label="Date" type="date" value={paidAt} onChange={e => setPaidAt(e.target.value)} required />
+              <Select label="Payment Method" value={method} onChange={e => setMethod(e.target.value)} options={METHODS} />
             </div>
 
-            <Select label="Fee Category" required value={assignCatId || ""}
-              onChange={e => setAssignCatId(Number(e.target.value))}
-              options={categories.filter(c => c.isActive).map(c => ({ value: c.id, label: `${c.name} — BDT ${c.amount.toLocaleString()}` }))}
-              placeholder="Select category" />
+            <Input label="Amount (BDT)" type="number" min={1} value={amount} onChange={e => setAmount(e.target.value)} required />
 
             <div>
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5 block">Month / Year</label>
-              <MonthYearPicker size="sm" month={assignMonth} year={assignYear} onChange={(m, y) => { setAssignMonth(m); setAssignYear(y) }} />
+              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+                Payment For<span className="text-[#C8922A] ml-0.5">*</span>
+              </label>
+              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                {MONTH_SHORT.map((m, i) => {
+                  const val = i + 1
+                  const active = months.includes(val)
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => toggleMonth(val)}
+                      className={`px-2 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                        active ? "bg-[#1A2E6B] text-white border-[#1A2E6B]" : "bg-white text-gray-600 border-gray-300 hover:border-[#1A2E6B]/40"
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <Input label="Due Date (optional)" type="date" value={assignDueDate} onChange={e => setAssignDueDate(e.target.value)} />
-              <Input label="Discount (BDT)" type="number" min={0} value={assignDiscount} onChange={e => setAssignDiscount(e.target.value)} />
+            <div className="flex gap-2 pt-1">
+              <Button type="submit" loading={saving} disabled={!selectedStudent}>Record Payment</Button>
+              <Button type="button" variant="outline" onClick={closeModal}>Cancel</Button>
             </div>
-          </div>
-
-          {assignError && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{assignError}</p>}
-          {assignResult && (
-            <div className="bg-green-50 border border-green-200 rounded-lg px-4 py-3 text-sm text-green-700">
-              ✓ Created <strong>{assignResult.created}</strong> fee assignments · Skipped <strong>{assignResult.skipped}</strong> (already existed)
-            </div>
-          )}
-
-          <Button type="submit" loading={assigning}><RefreshCw className="w-4 h-4" /> Assign Fees</Button>
-        </form>
-      )}
-
-      {/* Category modal */}
-      <Modal open={showCatModal} onClose={() => setShowCatModal(false)} title={editingCat ? "Edit Category" : "New Fee Category"}>
-        <div className="space-y-4">
-          <Input label="Category Name" value={catName} onChange={e => setCatName(e.target.value)} required placeholder="e.g. Monthly Tuition" />
-          <Input label="Default Amount (BDT)" type="number" min={0} value={catAmount} onChange={e => setCatAmount(e.target.value)} required />
-          <div className="flex items-center gap-3">
-            <button type="button" onClick={() => setCatRecurring(true)}
-              className={`flex-1 py-2 text-sm rounded-lg border font-medium transition ${catRecurring ? "bg-[#1A2E6B] text-white border-[#1A2E6B]" : "bg-white text-gray-500 border-gray-300"}`}>
-              Monthly (Recurring)
-            </button>
-            <button type="button" onClick={() => setCatRecurring(false)}
-              className={`flex-1 py-2 text-sm rounded-lg border font-medium transition ${!catRecurring ? "bg-[#C8922A] text-white border-[#C8922A]" : "bg-white text-gray-500 border-gray-300"}`}>
-              One-time
-            </button>
-          </div>
-          <Textarea label="Description (optional)" value={catDesc} onChange={e => setCatDesc(e.target.value)} placeholder="e.g. Monthly tuition fee for all students" />
-          {catError && <p className="text-sm text-red-600">{catError}</p>}
-          <div className="flex gap-2 pt-1">
-            <Button onClick={saveCat} loading={catSaving}>{editingCat ? "Save Changes" : "Create"}</Button>
-            <Button variant="outline" onClick={() => setShowCatModal(false)}>Cancel</Button>
-          </div>
-        </div>
+          </form>
+        )}
       </Modal>
     </div>
   )

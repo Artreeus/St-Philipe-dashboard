@@ -4,7 +4,7 @@ import { getOrgId } from "@/lib/org"
 import { StatCard } from "@/components/dashboard/StatCard"
 import { DashboardCharts } from "@/components/dashboard/DashboardCharts"
 import {
-  Users, GraduationCap, MessageSquare, AlertCircle,
+  Users, GraduationCap, MessageSquare,
   TrendingUp, Receipt, BookOpen, Wallet,
 } from "lucide-react"
 import { auth } from "@/auth"
@@ -27,9 +27,9 @@ export default async function DashboardPage() {
     activeStudents,
     newThisMonth,
     staffCount,
-    totalDueAgg,
     smsSentThisMonth,
-    collectedThisMonthAgg,
+    collectedThisMonthLegacyAgg,
+    collectedThisMonthFeePaymentAgg,
     expensesThisMonthAgg,
     totalExams,
     allClassesWithBatches,
@@ -39,9 +39,9 @@ export default async function DashboardPage() {
     prisma.student.count({ where: { orgId, isActive: true } }),
     prisma.student.count({ where: { orgId, admissionDate: { gte: startOfMonth } } }),
     prisma.user.count({ where: { orgId, isActive: true } }),
-    prisma.studentFee.aggregate({ where: { orgId, status: { in: ["PENDING", "OVERDUE"] } }, _sum: { amount: true } }),
     prisma.smsLog.count({ where: { orgId, createdAt: { gte: startOfMonth }, status: { in: ["SENT", "DELIVERED"] } } }),
     prisma.payment.aggregate({ where: { paidAt: { gte: startOfMonth }, studentFee: { orgId } }, _sum: { amount: true } }),
+    prisma.feePayment.aggregate({ where: { orgId, paidAt: { gte: startOfMonth } }, _sum: { amount: true } }),
     prisma.expense.aggregate({ where: { orgId, month: now.getMonth() + 1, year: now.getFullYear() }, _sum: { amount: true } }),
     prisma.exam.count({ where: { orgId } }),
     prisma.class.findMany({
@@ -65,8 +65,7 @@ export default async function DashboardPage() {
     }),
   ])
 
-  const totalDue = totalDueAgg._sum.amount ?? 0
-  const collectedThisMonth = collectedThisMonthAgg._sum.amount ?? 0
+  const collectedThisMonth = (collectedThisMonthLegacyAgg._sum.amount ?? 0) + (collectedThisMonthFeePaymentAgg._sum.amount ?? 0)
   const expensesThisMonth = expensesThisMonthAgg._sum.amount ?? 0
   const salaryThisMonth = salaryExpensesAgg._sum.amount ?? 0
 
@@ -92,11 +91,6 @@ export default async function DashboardPage() {
       for (const b of c.batches) row[b.name] = b._count.students
       return row
     })
-
-  const feeCollection = [
-    { name: "Collected", value: collectedThisMonth },
-    { name: "Outstanding", value: totalDue },
-  ]
 
   return (
     <div className="space-y-6">
@@ -174,7 +168,7 @@ export default async function DashboardPage() {
       {role === "ACCOUNTANT" && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StatCard title="Total Earning" value={`৳${collectedThisMonth.toLocaleString()}`} subtitle="Collected this month" icon={TrendingUp} color="primary" />
-          <StatCard title="Total Due" value={`৳${totalDue.toLocaleString()}`} subtitle="Outstanding fees" icon={AlertCircle} color="destructive" />
+          <StatCard title="Active Students" value={activeStudents} subtitle="Total active students" icon={GraduationCap} color="secondary" />
           <StatCard title="Expenses" value={`৳${expensesThisMonth.toLocaleString()}`} subtitle="This month" icon={Receipt} color="accent" />
         </div>
       )}
@@ -191,7 +185,6 @@ export default async function DashboardPage() {
           monthlyAdmissions={monthlyAdmissions}
           studentsByClassAndBatch={studentsByClassAndBatch}
           batchNames={allBatchNames}
-          feeCollection={feeCollection}
         />
       )}
 

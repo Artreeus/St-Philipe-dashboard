@@ -9,7 +9,7 @@ const TABS = [
   { id: "institute", label: "Institute Info", icon: Building2 },
   { id: "academic", label: "Academic", icon: GraduationCap },
   { id: "sms", label: "SMS Templates", icon: MessageSquare },
-  { id: "fees", label: "Fee Categories", icon: DollarSign },
+  { id: "fees", label: "Fees & Payments", icon: DollarSign },
 ] as const
 
 type TabId = (typeof TABS)[number]["id"]
@@ -32,9 +32,7 @@ const SHORTCUTS: Record<string, NavShortcut[]> = {
     { label: "Notices / Broadcast", description: "Send bulk SMS to students", href: "/dashboard/notices" },
   ],
   fees: [
-    { label: "Fee Categories", description: "Define fee types (Tuition, Exam, etc.)", href: "/dashboard/fees" },
-    { label: "Due Report", description: "View outstanding dues", href: "/dashboard/dues" },
-    { label: "Fee Reports", description: "Monthly collection summaries", href: "/dashboard/reports" },
+    { label: "Fees & Payments", description: "Record and view student payments", href: "/dashboard/fees" },
   ],
 }
 

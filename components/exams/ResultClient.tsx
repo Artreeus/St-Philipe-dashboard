@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/Modal"
 import { Send, Download, MessageSquare, Pencil, FileText } from "lucide-react"
 import jsPDF from "jspdf"
 import autoTable from "jspdf-autotable"
+import { loadImageAsDataUrl } from "@/lib/pdf"
 
 interface MarkRow {
   id: number
@@ -30,17 +31,6 @@ interface Props {
   examTitle: string
   orgName: string
   smsTemplate: SmsTemplate | null
-}
-
-async function loadImageAsDataUrl(src: string): Promise<string> {
-  const res = await fetch(src)
-  const blob = await res.blob()
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onloadend = () => resolve(reader.result as string)
-    reader.onerror = reject
-    reader.readAsDataURL(blob)
-  })
 }
 
 function renderPreview(body: string, examTitle: string, totalMarks: number) {

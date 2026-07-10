@@ -2,12 +2,10 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/Button"
 import { Select } from "@/components/ui/Input"
-import { MonthYearPicker } from "@/components/ui/MonthYearPicker"
-import { Users, DollarSign, BookOpen, MessageSquare, Download } from "lucide-react"
+import { Users, BookOpen, MessageSquare, Download } from "lucide-react"
 
 const TABS = [
   { id: "students", label: "Students", icon: Users },
-  { id: "fees", label: "Fee Collection", icon: DollarSign },
   { id: "exams", label: "Exam Results", icon: BookOpen },
   { id: "sms", label: "SMS Delivery", icon: MessageSquare },
 ] as const
@@ -17,8 +15,6 @@ type TabId = (typeof TABS)[number]["id"]
 interface ClassItem { id: number; name: string }
 interface BatchItem { id: number; name: string }
 interface ExamItem { id: number; title: string; status: string; createdAt: string | Date }
-
-const currentYear = new Date().getFullYear()
 
 function downloadCsv(rows: string[][], filename: string) {
   const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")
@@ -41,13 +37,6 @@ export function ReportsClient({
   const [sTo, setSTo] = useState("")
   const [studentRows, setStudentRows] = useState<any[] | null>(null)
   const [studentLoading, setStudentLoading] = useState(false)
-
-  // ── Fees tab state ──
-  const [fMonth, setFMonth] = useState(new Date().getMonth() + 1)
-  const [fYear, setFYear] = useState(currentYear)
-  const [fClassId, setFClassId] = useState("")
-  const [feeRows, setFeeRows] = useState<any | null>(null)
-  const [feeLoading, setFeeLoading] = useState(false)
 
   // ── Exams tab state ──
   const [examId, setExamId] = useState(exams[0]?.id ? String(exams[0].id) : "")
@@ -72,16 +61,6 @@ export function ReportsClient({
     const data = await res.json()
     setStudentRows(data.students ?? [])
     setStudentLoading(false)
-  }
-
-  async function fetchFees() {
-    setFeeLoading(true)
-    const p = new URLSearchParams({ month: String(fMonth), year: String(fYear) })
-    if (fClassId) p.set("classId", fClassId)
-    const res = await fetch("/api/reports/fees?" + p)
-    const data = await res.json()
-    setFeeRows(data)
-    setFeeLoading(false)
   }
 
   async function fetchExam() {
@@ -113,16 +92,6 @@ export function ReportsClient({
       s.admissionDate ? new Date(s.admissionDate).toLocaleDateString("en-GB") : "",
     ])
     downloadCsv([headers, ...rows], "students_report.csv")
-  }
-
-  function exportFeesCsv() {
-    if (!feeRows?.rows) return
-    const headers = ["Class", "Assigned", "Collected", "Due", "Collection %"]
-    const rows = feeRows.rows.map((r: any) => [
-      r.className, r.assigned, r.collected, r.due, r.pct + "%",
-    ])
-    downloadCsv([headers, ...rows, ["TOTAL", feeRows.totals.assigned, feeRows.totals.collected, feeRows.totals.due, feeRows.totals.pct + "%"]],
-      "fee_collection_report.csv")
   }
 
   return (
@@ -220,77 +189,6 @@ export function ReportsClient({
                     </table>
                   </div>
                 </>
-              )
-            )}
-          </div>
-        )}
-
-        {/* Fee Collection tab */}
-        {activeTab === "fees" && (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-end gap-3">
-              <div>
-                <p className="text-xs font-medium text-gray-500 mb-1.5">Period</p>
-                <MonthYearPicker month={fMonth} year={fYear} onChange={(m, y) => { setFMonth(m); setFYear(y) }} />
-              </div>
-              <Select label="Class" value={fClassId} onChange={e => setFClassId(e.target.value)}
-                options={[{ value: "", label: "All" }, ...classes.map(c => ({ value: c.id, label: c.name }))]} />
-            </div>
-            <div className="flex gap-2">
-              <Button onClick={fetchFees} loading={feeLoading}>Generate Report</Button>
-              {feeRows?.rows && (
-                <Button variant="outline" onClick={exportFeesCsv}>
-                  <Download className="w-4 h-4" /> Export CSV
-                </Button>
-              )}
-            </div>
-
-            {feeRows && (
-              feeRows.rows?.length === 0 ? (
-                <p className="text-sm text-gray-500 py-4">No fee data for this period.</p>
-              ) : (
-                <div className="overflow-x-auto rounded-lg border border-gray-200">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                        <th className="text-left px-4 py-3">Class</th>
-                        <th className="text-right px-4 py-3">Assigned</th>
-                        <th className="text-right px-4 py-3">Collected</th>
-                        <th className="text-right px-4 py-3">Due</th>
-                        <th className="text-right px-4 py-3">Collection %</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {feeRows.rows.map((r: any) => (
-                        <tr key={r.className} className="hover:bg-gray-50">
-                          <td className="px-4 py-2.5 font-medium text-gray-900">{r.className}</td>
-                          <td className="px-4 py-2.5 text-right text-gray-700">৳{r.assigned.toLocaleString()}</td>
-                          <td className="px-4 py-2.5 text-right text-green-600">৳{r.collected.toLocaleString()}</td>
-                          <td className="px-4 py-2.5 text-right text-red-500">৳{r.due.toLocaleString()}</td>
-                          <td className="px-4 py-2.5 text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              <div className="w-20 bg-gray-200 rounded-full h-1.5">
-                                <div className="bg-[#1A2E6B] h-1.5 rounded-full" style={{ width: `${Math.min(r.pct, 100)}%` }} />
-                              </div>
-                              <span className="text-gray-700 text-xs w-8 text-right">{r.pct}%</span>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    {feeRows.totals && (
-                      <tfoot>
-                        <tr className="bg-[#1A2E6B]/5 border-t-2 border-[#1A2E6B]/20 font-semibold text-gray-900">
-                          <td className="px-4 py-3">Total</td>
-                          <td className="px-4 py-3 text-right">৳{feeRows.totals.assigned.toLocaleString()}</td>
-                          <td className="px-4 py-3 text-right text-green-600">৳{feeRows.totals.collected.toLocaleString()}</td>
-                          <td className="px-4 py-3 text-right text-red-500">৳{feeRows.totals.due.toLocaleString()}</td>
-                          <td className="px-4 py-3 text-right text-gray-700">{feeRows.totals.pct}%</td>
-                        </tr>
-                      </tfoot>
-                    )}
-                  </table>
-                </div>
               )
             )}
           </div>
