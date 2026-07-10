@@ -35,7 +35,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
     ],
   }
 
-  const [students, total, classes] = await Promise.all([
+  const [students, total, classes, org, earliestPaymentAgg] = await Promise.all([
     prisma.student.findMany({
       where,
       include: {
@@ -52,6 +52,8 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       include: { batches: { where: { isActive: true }, select: { id: true, name: true } } },
       orderBy: { order: "asc" },
     }),
+    prisma.organization.findUnique({ where: { id: orgId }, select: { createdAt: true } }),
+    prisma.feePayment.aggregate({ where: { orgId }, _min: { year: true } }),
   ])
 
   const feePayments = await prisma.feePayment.findMany({
@@ -65,7 +67,14 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
     paidMonths[p.studentId] = Array.from(set)
   }
 
-  const yearOptions = [todayYear - 2, todayYear - 1, todayYear, todayYear + 1]
+  // Continuous range: from whichever is earlier (org's founding, or its earliest recorded
+  // payment) through a couple of years ahead, so the list grows on its own over time and
+  // is never artificially capped.
+  const orgCreatedYear = org?.createdAt.getFullYear() ?? todayYear
+  const earliestDataYear = earliestPaymentAgg._min.year ?? todayYear
+  const minYear = Math.min(orgCreatedYear, earliestDataYear, todayYear)
+  const maxYear = todayYear + 2
+  const yearOptions = Array.from({ length: maxYear - minYear + 1 }, (_, i) => minYear + i)
 
   return (
     <div>
