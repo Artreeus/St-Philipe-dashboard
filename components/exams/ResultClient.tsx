@@ -32,12 +32,14 @@ interface Props {
   smsTemplate: SmsTemplate | null
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
+async function loadImageAsDataUrl(src: string): Promise<string> {
+  const res = await fetch(src)
+  const blob = await res.blob()
   return new Promise((resolve, reject) => {
-    const img = new window.Image()
-    img.onload = () => resolve(img)
-    img.onerror = reject
-    img.src = src
+    const reader = new FileReader()
+    reader.onloadend = () => resolve(reader.result as string)
+    reader.onerror = reject
+    reader.readAsDataURL(blob)
   })
 }
 
@@ -94,8 +96,8 @@ export function ResultClient({ examId, totalMarks, status, marks, examTitle, org
     const doc = new jsPDF()
 
     try {
-      const logo = await loadImage("/St-philipes-main-logo.png")
-      doc.addImage(logo, "PNG", 14, 10, 16, 16)
+      const logoDataUrl = await loadImageAsDataUrl("/St-philipes-main-logo.png")
+      doc.addImage(logoDataUrl, "PNG", 14, 9, 16, 14)
     } catch {
       // logo optional — continue without it if it fails to load
     }
