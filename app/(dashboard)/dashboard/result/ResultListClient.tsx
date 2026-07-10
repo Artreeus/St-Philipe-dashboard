@@ -3,7 +3,9 @@ import { useState, useTransition } from "react"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import { Badge } from "@/components/ui/Badge"
 import { EmptyState } from "@/components/ui/EmptyState"
-import { BarChart2, ChevronLeft, ChevronRight, ArrowRight } from "lucide-react"
+import { Modal } from "@/components/ui/Modal"
+import { Button } from "@/components/ui/Button"
+import { BarChart2, ChevronLeft, ChevronRight, ArrowRight, Trash2 } from "lucide-react"
 
 interface Exam {
   id: number
@@ -51,6 +53,17 @@ export function ResultListClient({ exams, total, page, pages, classes, currentCl
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [, startTransition] = useTransition()
+  const [deleteTarget, setDeleteTarget] = useState<Exam | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  async function confirmDelete() {
+    if (!deleteTarget) return
+    setDeleting(true)
+    await fetch(`/api/exams/${deleteTarget.id}`, { method: "DELETE" })
+    setDeleting(false)
+    setDeleteTarget(null)
+    router.refresh()
+  }
 
   function updateFilter(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString())
@@ -140,10 +153,19 @@ export function ResultListClient({ exams, total, page, pages, classes, currentCl
                         {exam.status.charAt(0) + exam.status.slice(1).toLowerCase()}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1A2E6B]">
-                        {STATUS_ACTIONS[exam.status]} <ArrowRight className="w-3 h-3" />
-                      </span>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-2">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1A2E6B]">
+                          {STATUS_ACTIONS[exam.status]} <ArrowRight className="w-3 h-3" />
+                        </span>
+                        <button
+                          onClick={e => { e.preventDefault(); e.stopPropagation(); setDeleteTarget(exam) }}
+                          className="p-1.5 text-gray-400 hover:text-red-500 rounded hover:bg-gray-100 transition-colors"
+                          title="Delete exam"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -162,6 +184,26 @@ export function ResultListClient({ exams, total, page, pages, classes, currentCl
           )}
         </div>
       )}
+
+      <Modal open={!!deleteTarget} onClose={() => !deleting && setDeleteTarget(null)} title="Delete Exam" size="sm">
+        {deleteTarget && (
+          <div className="space-y-4">
+            <p className="text-sm text-gray-700">
+              Are you sure you want to delete <span className="font-semibold">{deleteTarget.title}</span>?
+              {deleteTarget.status === "PUBLISHED" && " This exam is published and its results may already be visible to guardians."}
+              {" "}This will permanently remove the exam and all {deleteTarget._count.marks} recorded result{deleteTarget._count.marks !== 1 ? "s" : ""}. This cannot be undone.
+            </p>
+            <div className="flex gap-2">
+              <Button variant="destructive" size="sm" className="flex-1" onClick={confirmDelete} loading={deleting}>
+                Yes, Delete
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setDeleteTarget(null)} disabled={deleting}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }

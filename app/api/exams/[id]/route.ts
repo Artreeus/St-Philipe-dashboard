@@ -58,9 +58,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   const { id } = await params
   const exam = await prisma.exam.findUnique({ where: { id: Number(id), orgId } })
   if (!exam) return NextResponse.json({ error: "Not found" }, { status: 404 })
-  if (exam.status !== "DRAFT") {
-    return NextResponse.json({ error: "Only DRAFT exams can be deleted" }, { status: 400 })
-  }
+
   await prisma.exam.delete({ where: { id: Number(id), orgId } })
   return NextResponse.json({ ok: true })
 }
