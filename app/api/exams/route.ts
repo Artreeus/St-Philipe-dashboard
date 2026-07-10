@@ -65,37 +65,55 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "title, type, classId, examDate are required" }, { status: 400 })
   }
 
-  // fetch students to create blank mark rows
-  const students = await prisma.student.findMany({
-    where: {
-      orgId,
-      classId: Number(classId),
-      ...(batchId ? { batchId: Number(batchId) } : {}),
-      isActive: true,
-    },
-    select: { id: true },
-  })
+  const examDateParsed = new Date(examDate)
+  if (Number.isNaN(examDateParsed.getTime())) {
+    return NextResponse.json({ error: "Invalid exam date" }, { status: 400 })
+  }
 
-  const exam = await prisma.exam.create({
-    data: {
-      title,
-      type,
-      orgId,
-      classId: Number(classId),
-      batchId: batchId ? Number(batchId) : null,
-      examDate: new Date(examDate),
-      totalMarks: totalMarks ? Number(totalMarks) : 100,
-      createdById: session.user.id,
-      marks: {
-        create: students.map(s => ({ studentId: s.id })),
+  try {
+    const cls = await prisma.class.findUnique({ where: { id: Number(classId), orgId } })
+    if (!cls) return NextResponse.json({ error: "Invalid class selected" }, { status: 400 })
+
+    if (batchId) {
+      const batch = await prisma.batch.findUnique({ where: { id: Number(batchId), orgId, classId: Number(classId) } })
+      if (!batch) return NextResponse.json({ error: "Invalid batch selected" }, { status: 400 })
+    }
+
+    // fetch students to create blank mark rows
+    const students = await prisma.student.findMany({
+      where: {
+        orgId,
+        classId: Number(classId),
+        ...(batchId ? { batchId: Number(batchId) } : {}),
+        isActive: true,
       },
-    },
-    include: {
-      class: { select: { name: true } },
-      batch: { select: { name: true } },
-      _count: { select: { marks: true } },
-    },
-  })
+      select: { id: true },
+    })
 
-  return NextResponse.json(exam, { status: 201 })
+    const exam = await prisma.exam.create({
+      data: {
+        title,
+        type,
+        orgId,
+        classId: Number(classId),
+        batchId: batchId ? Number(batchId) : null,
+        examDate: examDateParsed,
+        totalMarks: totalMarks ? Number(totalMarks) : 100,
+        createdById: session.user.id,
+        marks: {
+          create: students.map(s => ({ studentId: s.id })),
+        },
+      },
+      include: {
+        class: { select: { name: true } },
+        batch: { select: { name: true } },
+        _count: { select: { marks: true } },
+      },
+    })
+
+    return NextResponse.json(exam, { status: 201 })
+  } catch (err) {
+    console.error("Failed to create exam:", err)
+    return NextResponse.json({ error: "Failed to create exam. Please try again." }, { status: 500 })
+  }
 }

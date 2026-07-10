@@ -37,17 +37,27 @@ export function NewExamForm({ classes }: { classes: Class[] }) {
 
     setLoading(true); setError(""); setPending(goToMarks ? "marks" : "draft")
 
-    const res = await fetch("/api/exams", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, type, classId, batchId, examDate, totalMarks: Number(totalMarks) }),
-    })
+    try {
+      const res = await fetch("/api/exams", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, type, classId, batchId, examDate, totalMarks: Number(totalMarks) }),
+      })
 
-    const data = await res.json()
-    if (!res.ok) { setLoading(false); setPending(null); setError(data.error ?? "Failed to create exam"); return }
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !data) {
+        setError(data?.error ?? "Failed to create exam. Please try again.")
+        return
+      }
 
-    router.push(goToMarks ? `/dashboard/exams/${data.id}` : "/dashboard/exams")
-    router.refresh()
+      router.push(goToMarks ? `/dashboard/exams/${data.id}` : "/dashboard/exams")
+      router.refresh()
+    } catch {
+      setError("Network error. Please check your connection and try again.")
+    } finally {
+      setLoading(false)
+      setPending(null)
+    }
   }
 
   return (
