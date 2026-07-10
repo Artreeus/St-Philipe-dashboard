@@ -1,6 +1,6 @@
 "use client"
 import { useState } from "react"
-import { Building2, Users, GraduationCap, BookOpen, LogIn, Plus, AlertTriangle, Trash2 } from "lucide-react"
+import { Building2, Users, GraduationCap, BookOpen, LogIn, Plus, AlertTriangle, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/Button"
 
 interface Org {
@@ -21,13 +21,14 @@ export function OrgsClient({ orgs: initialOrgs, atLimit: initialAtLimit }: Props
   const [orgs, setOrgs] = useState(initialOrgs)
   const [atLimit, setAtLimit] = useState(initialAtLimit)
   const [entering, setEntering] = useState<string | null>(null)
-  const [deleting, setDeleting] = useState<string | null>(null)
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
-  const [deleteError, setDeleteError] = useState<{ id: string; msg: string } | null>(null)
   const [creating, setCreating] = useState(false)
   const [form, setForm] = useState({ name: "", slug: "" })
   const [createError, setCreateError] = useState<string | null>(null)
   const [createLoading, setCreateLoading] = useState(false)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [editForm, setEditForm] = useState({ name: "", slug: "" })
+  const [editError, setEditError] = useState<string | null>(null)
+  const [editLoading, setEditLoading] = useState(false)
 
   async function handleEnter(id: string) {
     setEntering(id)
@@ -35,22 +36,29 @@ export function OrgsClient({ orgs: initialOrgs, atLimit: initialAtLimit }: Props
     window.location.href = "/dashboard"
   }
 
-  async function handleDelete(id: string) {
-    setDeleting(id)
-    setDeleteError(null)
-    const res = await fetch(`/api/organizations/${id}`, { method: "DELETE" })
+  function startEdit(org: Org) {
+    setEditing(org.id)
+    setEditForm({ name: org.name, slug: org.slug })
+    setEditError(null)
+  }
+
+  async function handleEditSave(id: string, e: React.FormEvent) {
+    e.preventDefault()
+    setEditError(null)
+    setEditLoading(true)
+    const res = await fetch(`/api/organizations/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(editForm),
+    })
+    const data = await res.json()
+    setEditLoading(false)
     if (!res.ok) {
-      const data = await res.json()
-      setDeleteError({ id, msg: data.error ?? "Failed to delete" })
-      setDeleting(null)
-      setConfirmDelete(null)
+      setEditError(data.error?.formErrors?.[0] ?? data.error ?? "Failed to update organization")
       return
     }
-    const updated = orgs.filter(o => o.id !== id)
-    setOrgs(updated)
-    setAtLimit(updated.length >= 3)
-    setDeleting(null)
-    setConfirmDelete(null)
+    setOrgs(orgs.map(o => (o.id === id ? { ...o, name: data.name, slug: data.slug } : o)))
+    setEditing(null)
   }
 
   async function handleCreate(e: React.FormEvent) {
@@ -105,13 +113,12 @@ export function OrgsClient({ orgs: initialOrgs, atLimit: initialAtLimit }: Props
       {/* Org cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {orgs.map(org => {
-          const isConfirming = confirmDelete === org.id
-          const hasError = deleteError?.id === org.id
+          const isEditing = editing === org.id
 
           return (
             <div
               key={org.id}
-              className={`bg-white rounded-xl border p-5 space-y-4 transition-colors ${isConfirming ? "border-red-300 bg-red-50/40" : "border-gray-200"}`}
+              className={`bg-white rounded-xl border p-5 space-y-4 transition-colors ${isEditing ? "border-[#1A2E6B]/30" : "border-gray-200"}`}
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3 min-w-0">
@@ -128,45 +135,51 @@ export function OrgsClient({ orgs: initialOrgs, atLimit: initialAtLimit }: Props
                     {org.isActive ? "Active" : "Inactive"}
                   </span>
                   <button
-                    onClick={() => {
-                      setConfirmDelete(isConfirming ? null : org.id)
-                      setDeleteError(null)
-                    }}
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
-                    title="Delete organization"
+                    onClick={() => (isEditing ? setEditing(null) : startEdit(org))}
+                    className="p-1.5 rounded-lg text-gray-400 hover:text-[#1A2E6B] hover:bg-[#1A2E6B]/5 transition-colors"
+                    title="Edit organization"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Pencil className="w-4 h-4" />
                   </button>
                 </div>
               </div>
 
-              {/* Delete error */}
-              {hasError && (
-                <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-                  <p className="text-xs text-red-600">{deleteError.msg}</p>
-                </div>
-              )}
-
-              {/* Delete confirmation */}
-              {isConfirming ? (
-                <div className="space-y-2">
-                  <p className="text-xs text-red-600 font-medium">Delete this organization? This cannot be undone.</p>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => handleDelete(org.id)}
-                      disabled={deleting === org.id}
-                      className="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-red-500 text-white hover:bg-red-600 disabled:opacity-60 transition-colors"
-                    >
-                      {deleting === org.id ? "Deleting…" : "Yes, delete"}
-                    </button>
-                    <button
-                      onClick={() => { setConfirmDelete(null); setDeleteError(null) }}
-                      className="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 transition-colors"
-                    >
-                      Cancel
-                    </button>
+              {isEditing ? (
+                <form onSubmit={e => handleEditSave(org.id, e)} className="space-y-3">
+                  {editError && (
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                      <p className="text-xs text-red-600">{editError}</p>
+                    </div>
+                  )}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={editForm.name}
+                      onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))}
+                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1A2E6B]/30"
+                    />
                   </div>
-                </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">Slug</label>
+                    <input
+                      type="text"
+                      required
+                      value={editForm.slug}
+                      onChange={e => setEditForm(f => ({ ...f, slug: e.target.value }))}
+                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1A2E6B]/30 font-mono"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button type="submit" size="sm" className="flex-1" disabled={editLoading}>
+                      {editLoading ? "Saving…" : "Save"}
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}>
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
               ) : (
                 <>
                   <div className="grid grid-cols-3 gap-2 text-center">

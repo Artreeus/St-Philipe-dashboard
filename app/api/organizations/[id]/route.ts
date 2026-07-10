@@ -7,6 +7,7 @@ type Params = { params: Promise<{ id: string }> }
 
 const updateSchema = z.object({
   name: z.string().min(2).optional(),
+  slug: z.string().min(2).regex(/^[a-z0-9-]+$/, "Slug must be lowercase letters, numbers and hyphens only").optional(),
   isActive: z.boolean().optional(),
 })
 
@@ -36,6 +37,13 @@ export async function PUT(req: NextRequest, { params }: Params) {
   const parsed = updateSchema.safeParse(body)
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
+  }
+
+  if (parsed.data.slug) {
+    const existing = await prisma.organization.findUnique({ where: { slug: parsed.data.slug } })
+    if (existing && existing.id !== id) {
+      return NextResponse.json({ error: "An organization with this slug already exists" }, { status: 409 })
+    }
   }
 
   const org = await prisma.organization.update({
