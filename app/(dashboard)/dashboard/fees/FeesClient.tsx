@@ -42,6 +42,10 @@ interface Props {
   total: number
   page: number
   pages: number
+  paidMonths: Record<string, number[]>
+  year: number
+  todayYear: number
+  todayMonth: number
 }
 
 const METHODS = [
@@ -55,7 +59,7 @@ function todayIso() {
   return new Date().toISOString().split("T")[0]
 }
 
-export function FeesClient({ students, total, page, pages }: Props) {
+export function FeesClient({ students, total, page, pages, paidMonths, year, todayYear, todayMonth }: Props) {
   const router = useRouter()
 
   const [modalOpen, setModalOpen] = useState(false)
@@ -218,6 +222,7 @@ export function FeesClient({ students, total, page, pages }: Props) {
                   <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Student</th>
                   <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Roll</th>
                   <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Class / Batch</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Payment Status ({year})</th>
                   <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Action</th>
                 </tr>
               </thead>
@@ -240,6 +245,24 @@ export function FeesClient({ students, total, page, pages }: Props) {
                     <td className="px-4 py-3">
                       <p className="text-gray-800">{s.class.name}</p>
                       {s.batch && <p className="text-xs text-gray-400">{s.batch.name}</p>}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-1">
+                        {MONTH_SHORT.map((m, i) => {
+                          const monthNum = i + 1
+                          const paid = (paidMonths[s.id] ?? []).includes(monthNum)
+                          const passed = year < todayYear || (year === todayYear && monthNum < todayMonth)
+                          const color = paid ? "bg-green-500" : passed ? "bg-red-400" : "bg-gray-200"
+                          const status = paid ? "Paid" : passed ? "Overdue" : "Upcoming"
+                          return (
+                            <span
+                              key={monthNum}
+                              title={`${m} ${year}: ${status}`}
+                              className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${color}`}
+                            />
+                          )
+                        })}
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Button size="sm" variant="outline" onClick={() => openModal(s)}>

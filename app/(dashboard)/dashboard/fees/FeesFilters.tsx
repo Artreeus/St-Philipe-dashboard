@@ -7,9 +7,11 @@ interface Props {
   classes: { id: number; name: string; batches: { id: number; name: string }[] }[]
   currentClassId?: number
   currentBatchId?: number
+  currentYear: number
+  yearOptions: number[]
 }
 
-export function FeesFilters({ classes, currentClassId, currentBatchId }: Props) {
+export function FeesFilters({ classes, currentClassId, currentBatchId, currentYear, yearOptions }: Props) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -66,6 +68,16 @@ export function FeesFilters({ classes, currentClassId, currentBatchId }: Props) 
             </div>
           </div>
         )}
+
+        {/* Year */}
+        <div className="relative">
+          <select value={currentYear} onChange={e => update("year", e.target.value)} className={selectCls}>
+            {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5">
+            <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
+          </div>
+        </div>
       </div>
     </div>
   )
