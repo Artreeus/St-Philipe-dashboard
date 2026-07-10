@@ -78,10 +78,10 @@ export function ResultClient({ examId, totalMarks, status, marks, examTitle, org
   const scoredMarks = marks.filter(m => !m.isAbsent && m.obtainedMarks !== null)
 
   function exportCsv() {
-    const header = "Rank,Name,Student ID,Roll,Marks,Percentage,Remarks"
+    const header = "Rank,Name,Roll,Marks,Percentage,Remarks"
     const rows = scoredMarks.map(m => {
       const pct = ((m.obtainedMarks! / totalMarks) * 100).toFixed(1) + "%"
-      return [m.rank ?? "", m.student.name, m.student.studentId, m.student.roll ?? "", m.obtainedMarks, pct, m.remarks ?? ""].join(",")
+      return [m.rank ?? "", m.student.name, m.student.roll ?? "", m.obtainedMarks, pct, m.remarks ?? ""].join(",")
     })
     const csv = [header, ...rows].join("\n")
     const blob = new Blob([csv], { type: "text/csv" })
@@ -112,11 +112,10 @@ export function ResultClient({ examId, totalMarks, status, marks, examTitle, org
 
     autoTable(doc, {
       startY: 36,
-      head: [["Rank", "Student", "Student ID", "Roll", "Marks", "%", "Remarks"]],
+      head: [["Rank", "Student", "Roll", "Marks", "%", "Remarks"]],
       body: scoredMarks.map(m => [
         m.rank ?? "—",
         m.student.name,
-        m.student.studentId,
         m.student.roll ?? "—",
         `${m.obtainedMarks} / ${totalMarks}`,
         `${((m.obtainedMarks! / totalMarks) * 100).toFixed(1)}%`,
