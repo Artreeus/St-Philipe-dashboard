@@ -36,9 +36,13 @@ export function OrgsClient({ orgs: initialOrgs, atLimit: initialAtLimit }: Props
     window.location.href = "/dashboard"
   }
 
+  function toSlug(name: string) {
+    return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+  }
+
   function startEdit(org: Org) {
     setEditing(org.id)
-    setEditForm({ name: org.name, slug: org.slug })
+    setEditForm({ name: org.name, slug: toSlug(org.name) })
     setEditError(null)
   }
 
@@ -85,10 +89,6 @@ export function OrgsClient({ orgs: initialOrgs, atLimit: initialAtLimit }: Props
     setAtLimit(updated.length >= 3)
     setCreating(false)
     setForm({ name: "", slug: "" })
-  }
-
-  function toSlug(name: string) {
-    return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
   }
 
   return (
@@ -157,7 +157,7 @@ export function OrgsClient({ orgs: initialOrgs, atLimit: initialAtLimit }: Props
                       type="text"
                       required
                       value={editForm.name}
-                      onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))}
+                      onChange={e => setEditForm(f => ({ ...f, name: e.target.value, slug: toSlug(e.target.value) }))}
                       className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1A2E6B]/30"
                     />
                   </div>
@@ -166,10 +166,11 @@ export function OrgsClient({ orgs: initialOrgs, atLimit: initialAtLimit }: Props
                     <input
                       type="text"
                       required
+                      disabled
                       value={editForm.slug}
-                      onChange={e => setEditForm(f => ({ ...f, slug: e.target.value }))}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1A2E6B]/30 font-mono"
+                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-gray-50 text-gray-500 font-mono cursor-not-allowed"
                     />
+                    <p className="text-xs text-gray-400 mt-1">Auto-generated from the name</p>
                   </div>
                   <div className="flex gap-2">
                     <Button type="submit" size="sm" className="flex-1" disabled={editLoading}>
@@ -260,11 +261,12 @@ export function OrgsClient({ orgs: initialOrgs, atLimit: initialAtLimit }: Props
                 <input
                   type="text"
                   required
+                  disabled
                   value={form.slug}
-                  onChange={e => setForm(f => ({ ...f, slug: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1A2E6B]/30 font-mono"
                   placeholder="e.g. st-philipe-mirpur"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-gray-50 text-gray-500 font-mono cursor-not-allowed"
                 />
+                <p className="text-xs text-gray-400 mt-1">Auto-generated from the name</p>
               </div>
             </div>
 
