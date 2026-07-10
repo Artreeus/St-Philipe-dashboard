@@ -3,26 +3,21 @@ import { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
-import { Eye, Pencil, ToggleLeft, ToggleRight, GraduationCap, ChevronLeft, ChevronRight, MessageSquare, CheckCircle2, Send } from "lucide-react"
+import { Eye, Pencil, ToggleLeft, ToggleRight, GraduationCap, ChevronLeft, ChevronRight } from "lucide-react"
 import { Badge } from "@/components/ui/Badge"
 import { EmptyState } from "@/components/ui/EmptyState"
-import { Modal } from "@/components/ui/Modal"
-import { Button } from "@/components/ui/Button"
 
 interface Student {
   id: string
   studentId: string
+  roll: string | null
   name: string
   phone: string | null
   photoUrl: string | null
   isActive: boolean
   admissionDate: Date | string
-  enrollmentSmsAt: Date | string | null
-  enrollRecipient: string | null
-  enrollPreview: string
   class: { id: number; name: string }
   batch: { id: number; name: string } | null
-  guardian: { name: string; phone: string } | null
 }
 
 interface Props {
@@ -37,29 +32,11 @@ export function StudentTable({ students, total, page, pages }: Props) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [toggling, setToggling] = useState<string | null>(null)
-  const [smsTarget, setSmsTarget] = useState<Student | null>(null)
-  const [sending, setSending] = useState(false)
-  const [sendError, setSendError] = useState<string | null>(null)
 
   async function handleToggle(id: string) {
     setToggling(id)
     await fetch(`/api/students/${id}/toggle`, { method: "PATCH" })
     setToggling(null)
-    router.refresh()
-  }
-
-  async function handleSendEnroll() {
-    if (!smsTarget) return
-    setSending(true)
-    setSendError(null)
-    const res = await fetch(`/api/students/${smsTarget.id}/enroll-sms`, { method: "POST" })
-    setSending(false)
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}))
-      setSendError(data.error ?? "Failed to send SMS")
-      return
-    }
-    setSmsTarget(null)
     router.refresh()
   }
 
@@ -81,10 +58,8 @@ export function StudentTable({ students, total, page, pages }: Props) {
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
                 <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Student</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">ID</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Roll</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Class / Batch</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Guardian</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Enrollment SMS</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
                 <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Actions</th>
               </tr>
@@ -107,35 +82,10 @@ export function StudentTable({ students, total, page, pages }: Props) {
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs text-gray-600">{s.studentId}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-gray-600">{s.roll ?? "—"}</td>
                   <td className="px-4 py-3">
                     <p className="text-gray-800">{s.class.name}</p>
                     {s.batch && <p className="text-xs text-gray-400">{s.batch.name}</p>}
-                  </td>
-                  <td className="px-4 py-3">
-                    {s.guardian ? (
-                      <div>
-                        <p className="text-gray-800">{s.guardian.name}</p>
-                        <p className="text-xs text-gray-400">{s.guardian.phone}</p>
-                      </div>
-                    ) : <span className="text-gray-300">—</span>}
-                  </td>
-                  <td className="px-4 py-3">
-                    {s.enrollmentSmsAt ? (
-                      <span className="inline-flex items-center gap-1.5 text-green-600" title={`Sent ${new Date(s.enrollmentSmsAt).toLocaleDateString()}`}>
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span className="text-xs font-medium">Sent</span>
-                      </span>
-                    ) : (
-                      <button
-                        onClick={() => { setSmsTarget(s); setSendError(null) }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 transition-colors"
-                        title="Send enrollment SMS"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                        Not sent — Send
-                      </button>
-                    )}
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant={s.isActive ? "active" : "inactive"}>{s.isActive ? "Active" : "Inactive"}</Badge>
@@ -189,49 +139,6 @@ export function StudentTable({ students, total, page, pages }: Props) {
           </div>
         </div>
       )}
-
-      <Modal open={!!smsTarget} onClose={() => !sending && setSmsTarget(null)} title="Send Enrollment SMS">
-        {smsTarget && (
-          <div className="space-y-4">
-            {smsTarget.enrollRecipient ? (
-              <>
-                <div>
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Recipient</p>
-                  <p className="text-sm text-gray-800">
-                    {smsTarget.name} <span className="text-gray-400">·</span>{" "}
-                    <span className="font-mono">{smsTarget.enrollRecipient}</span>
-                    {!smsTarget.phone && smsTarget.guardian && (
-                      <span className="text-xs text-gray-400"> (guardian {smsTarget.guardian.name})</span>
-                    )}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Message</p>
-                  <div className="text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-lg p-3 whitespace-pre-wrap">
-                    {smsTarget.enrollPreview}
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div className="flex items-start gap-2 text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg p-3">
-                <MessageSquare className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                No phone number on file for this student or their guardian. Add a phone number first.
-              </div>
-            )}
-
-            {sendError && (
-              <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg p-3">{sendError}</p>
-            )}
-
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <Button variant="outline" size="sm" onClick={() => setSmsTarget(null)} disabled={sending}>Cancel</Button>
-              <Button size="sm" onClick={handleSendEnroll} disabled={sending || !smsTarget.enrollRecipient}>
-                <Send className="w-3.5 h-3.5" /> {sending ? "Sending…" : "Send SMS"}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
     </div>
   )
 }

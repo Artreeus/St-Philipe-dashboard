@@ -7,10 +7,6 @@ import { StudentFilters } from "./StudentFilters"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { Button } from "@/components/ui/Button"
 import { Plus } from "lucide-react"
-import { renderTemplate } from "@/lib/mimsms"
-
-const DEFAULT_ENROLL_BODY =
-  "Dear {guardian_name}, {student_name} has been successfully admitted to {class_name}. Student ID: {student_id}. Welcome to St. Philipe Academic!"
 
 interface SearchParams {
   search?: string
@@ -48,13 +44,12 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     ],
   }
 
-  const [students, total, classes, enrollTemplate] = await Promise.all([
+  const [students, total, classes] = await Promise.all([
     prisma.student.findMany({
       where,
       include: {
         class: { select: { id: true, name: true } },
         batch: { select: { id: true, name: true } },
-        guardians: { include: { guardian: { select: { name: true, phone: true } } } },
       },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * limit,
@@ -66,29 +61,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       include: { batches: { where: { isActive: true }, select: { id: true, name: true } } },
       orderBy: { order: "asc" },
     }),
-    prisma.smsTemplate.findFirst({ where: { name: "admission_confirm", isActive: true, orgId } }),
   ])
-
-  const enrollBody = enrollTemplate?.body ?? DEFAULT_ENROLL_BODY
-
-  const rows = students.map(s => {
-    const primaryGuardian =
-      s.guardians.find(g => g.role === "FATHER")?.guardian ??
-      s.guardians.find(g => g.role === "MOTHER")?.guardian ??
-      s.guardians[0]?.guardian ?? null
-
-    return {
-      ...s,
-      guardian: primaryGuardian,
-      enrollRecipient: s.phone || primaryGuardian?.phone || null,
-      enrollPreview: renderTemplate(enrollBody, {
-        guardian_name: primaryGuardian?.name ?? "Guardian",
-        student_name: s.name,
-        class_name: s.class.name,
-        student_id: s.studentId,
-      }),
-    }
-  })
 
   return (
     <div>
@@ -103,7 +76,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         }
       />
       <StudentFilters classes={classes} currentClassId={classId} currentBatchId={batchId} currentStatus={status} currentSearch={search} />
-      <StudentTable students={rows} total={total} page={page} pages={Math.ceil(total / limit)} />
+      <StudentTable students={students} total={total} page={page} pages={Math.ceil(total / limit)} />
     </div>
   )
 }
