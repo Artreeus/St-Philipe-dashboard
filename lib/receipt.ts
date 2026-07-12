@@ -24,13 +24,3 @@ export async function generateReceiptNumber(): Promise<string> {
   )
   return `${prefix}${String(maxSeq + 1).padStart(4, "0")}`
 }
-
-export const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-]
-
-export const MONTH_SHORT = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-]
