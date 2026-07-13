@@ -216,20 +216,20 @@ export function FeesClient({ students, total, page, pages, paidMonths, year, tod
       ) : (
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm min-w-[1100px]">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200">
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Student</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Roll</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Class / Batch</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Payment Status ({year})</th>
-                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Action</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">Student</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">Roll</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">Class / Batch</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">Payment Status ({year})</th>
+                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {students.map(s => (
                   <tr key={s.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         {s.photoUrl ? (
                           <Image src={s.photoUrl} alt={s.name} width={32} height={32} className="w-8 h-8 rounded-full object-cover flex-shrink-0" />
@@ -241,30 +241,41 @@ export function FeesClient({ students, total, page, pages, paidMonths, year, tod
                         <p className="font-medium text-gray-900">{s.name}</p>
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-gray-600">{s.roll ?? "—"}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 font-mono text-xs text-gray-600 whitespace-nowrap">{s.roll ?? "—"}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <p className="text-gray-800">{s.class.name}</p>
                       {s.batch && <p className="text-xs text-gray-400">{s.batch.name}</p>}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5 whitespace-nowrap">
                         {MONTH_SHORT.map((m, i) => {
                           const monthNum = i + 1
                           const paid = (paidMonths[s.id] ?? []).includes(monthNum)
                           const passed = year < todayYear || (year === todayYear && monthNum < todayMonth)
-                          const color = paid ? "bg-green-500" : passed ? "bg-red-400" : "bg-gray-200"
-                          const status = paid ? "Paid" : passed ? "Overdue" : "Upcoming"
+                          const color = paid
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200/85"
+                            : passed
+                            ? "bg-red-50 text-red-700 border-red-200/85"
+                            : "bg-gray-50 text-gray-400 border-gray-200/60"
+                          const statusText = paid ? "paid" : passed ? "due" : "upcoming"
                           return (
-                            <span
+                            <div
                               key={monthNum}
-                              title={`${m} ${year}: ${status}`}
-                              className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${color}`}
-                            />
+                              title={`${m} ${year}: ${statusText}`}
+                              className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-lg border text-center min-w-[56px] select-none hover:scale-105 transition-transform duration-150 ${color}`}
+                            >
+                              <span className="text-[10px] font-bold uppercase tracking-wider leading-none">
+                                {m}
+                              </span>
+                              <span className="text-[9px] font-medium mt-1 leading-none">
+                                {statusText}
+                              </span>
+                            </div>
                           )
                         })}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
                       <Button size="sm" variant="outline" onClick={() => openModal(s)}>
                         <Wallet className="w-3.5 h-3.5" /> Pay
                       </Button>
