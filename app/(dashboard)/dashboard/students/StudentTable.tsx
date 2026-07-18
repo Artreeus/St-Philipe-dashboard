@@ -3,7 +3,7 @@ import { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
-import { Eye, Pencil, ToggleLeft, ToggleRight, GraduationCap, ChevronLeft, ChevronRight } from "lucide-react"
+import { Eye, Pencil, Trash2, RotateCcw, GraduationCap, ChevronLeft, ChevronRight } from "lucide-react"
 import { Badge } from "@/components/ui/Badge"
 import { EmptyState } from "@/components/ui/EmptyState"
 
@@ -33,9 +33,26 @@ export function StudentTable({ students, total, page, pages }: Props) {
   const searchParams = useSearchParams()
   const [toggling, setToggling] = useState<string | null>(null)
 
-  async function handleToggle(id: string) {
+  async function handleSoftDelete(id: string, name: string) {
+    if (!confirm(`Are you sure you want to delete student "${name}" and move them to the Previous Students list?`)) return
     setToggling(id)
     await fetch(`/api/students/${id}/toggle`, { method: "PATCH" })
+    setToggling(null)
+    router.refresh()
+  }
+
+  async function handleRestore(id: string, name: string) {
+    if (!confirm(`Are you sure you want to restore student "${name}" to the Current Students list?`)) return
+    setToggling(id)
+    await fetch(`/api/students/${id}/toggle`, { method: "PATCH" })
+    setToggling(null)
+    router.refresh()
+  }
+
+  async function handleDelete(id: string, name: string) {
+    if (!confirm(`Are you sure you want to permanently delete student "${name}"? This action is irreversible and will delete all marks and records.`)) return
+    setToggling(id)
+    await fetch(`/api/students/${id}`, { method: "DELETE" })
     setToggling(null)
     router.refresh()
   }
@@ -98,14 +115,35 @@ export function StudentTable({ students, total, page, pages }: Props) {
                       <Link href={`/dashboard/students/${s.id}/edit`} className="p-1.5 text-gray-400 hover:text-[#1A2E6B] rounded hover:bg-gray-100" title="Edit">
                         <Pencil className="w-3.5 h-3.5" />
                       </Link>
-                      <button
-                        onClick={() => handleToggle(s.id)}
-                        disabled={toggling === s.id}
-                        className={`p-1.5 rounded hover:bg-gray-100 transition ${s.isActive ? "text-green-500 hover:text-red-500" : "text-gray-300 hover:text-green-500"}`}
-                        title={s.isActive ? "Deactivate" : "Activate"}
-                      >
-                        {s.isActive ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
-                      </button>
+                      {s.isActive ? (
+                        <button
+                          onClick={() => handleSoftDelete(s.id, s.name)}
+                          disabled={toggling === s.id}
+                          className="p-1.5 text-red-500 hover:text-red-700 rounded hover:bg-red-50 disabled:opacity-40 transition"
+                          title="Delete (Move to Previous Students)"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => handleRestore(s.id, s.name)}
+                            disabled={toggling === s.id}
+                            className="p-1.5 text-green-600 hover:text-green-800 rounded hover:bg-green-50 disabled:opacity-40 transition"
+                            title="Restore Student"
+                          >
+                            <RotateCcw className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(s.id, s.name)}
+                            disabled={toggling === s.id}
+                            className="p-1.5 text-red-600 hover:text-red-800 rounded hover:bg-red-50 disabled:opacity-40 transition"
+                            title="Delete Permanently"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>

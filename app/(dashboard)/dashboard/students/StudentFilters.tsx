@@ -81,19 +81,8 @@ export function StudentFilters({ classes, currentClassId, currentBatchId, curren
             </div>
           </div>
         )}
-
-        {/* Status */}
-        <div className="relative">
-          <select value={currentStatus ?? ""} onChange={e => update("status", e.target.value)} className={selectCls}>
-            <option value="">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5">
-            <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
-          </div>
-        </div>
       </div>
     </div>
   )
 }
+

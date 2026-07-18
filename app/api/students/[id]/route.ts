@@ -90,3 +90,27 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   })
   return NextResponse.json(student)
 }
+
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const session = await auth()
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+
+  const orgId = await getOrgId()
+  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+
+  const { id } = await params
+
+  // 1. Remove references in SmsLog if any
+  await prisma.smsLog.updateMany({
+    where: { studentId: id, orgId },
+    data: { studentId: null },
+  })
+
+  // 2. Delete the student
+  await prisma.student.delete({
+    where: { id, orgId },
+  })
+
+  return NextResponse.json({ ok: true })
+}
+
