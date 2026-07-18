@@ -153,7 +153,7 @@ export function MarksEntry({ examId, totalMarks, status, marks: initialMarks }: 
                       type="number"
                       min={0}
                       max={totalMarks}
-                      step={0.5}
+                      step="any"
                       disabled={row.isAbsent}
                       value={row.obtainedMarks ?? ""}
                       onChange={e => {
