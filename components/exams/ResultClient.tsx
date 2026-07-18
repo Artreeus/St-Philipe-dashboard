@@ -29,6 +29,8 @@ interface Props {
   status: string
   marks: MarkRow[]
   examTitle: string
+  examType: string
+  examDate: string
   orgName: string
   smsTemplate: SmsTemplate | null
 }
@@ -44,7 +46,7 @@ function renderPreview(body: string, examTitle: string, totalMarks: number) {
     .replace(/\{result\}/g, "—")
 }
 
-export function ResultClient({ examId, totalMarks, status, marks, examTitle, orgName, smsTemplate }: Props) {
+export function ResultClient({ examId, totalMarks, status, marks, examTitle, examType, examDate, orgName, smsTemplate }: Props) {
   const router = useRouter()
   const [sending, setSending] = useState(false)
   const [sentCount, setSentCount] = useState<number | null>(null)
@@ -100,7 +102,7 @@ export function ResultClient({ examId, totalMarks, status, marks, examTitle, org
     doc.text(examTitle, 34, 25)
     doc.setFontSize(10)
     doc.setTextColor(120)
-    doc.text(`Total Marks: ${totalMarks}`, 34, 31)
+    doc.text(`Type: ${examType}  |  Date: ${examDate}  |  Total Marks: ${totalMarks}`, 34, 31)
 
     autoTable(doc, {
       startY: 36,
@@ -122,6 +124,16 @@ export function ResultClient({ examId, totalMarks, status, marks, examTitle, org
 
   return (
     <div className="space-y-4">
+      {/* Print-only header */}
+      <div className="hidden print:block mb-6 border-b pb-4">
+        <div className="text-xs font-semibold text-[#1A2E6B] uppercase tracking-wide mb-1">{orgName}</div>
+        <h2 className="text-xl font-bold text-gray-900 leading-tight mb-2">{examTitle}</h2>
+        <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-600">
+          <span><strong>Exam Type:</strong> {examType}</span>
+          <span><strong>Date:</strong> {examDate}</span>
+          <span><strong>Total Marks:</strong> {totalMarks}</span>
+        </div>
+      </div>
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3">
         {[

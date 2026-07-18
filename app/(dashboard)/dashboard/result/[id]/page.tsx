@@ -84,6 +84,8 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ i
         status={exam.status}
         marks={marks as any}
         examTitle={exam.title}
+        examType={TYPE_LABELS[exam.type]}
+        examDate={new Date(exam.examDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
         orgName={org?.name ?? "St. Philipe Academic"}
         smsTemplate={smsTemplate ? { name: smsTemplate.name, body: smsTemplate.body, variables: smsTemplate.variables } : null}
       />
