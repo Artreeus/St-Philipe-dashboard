@@ -1,4 +1,4 @@
-ewq# St. Philipe Academic — Management System
+# St. Philipe Academic — Management System
 
 A full-stack, multi-tenant coaching centre management platform built for **St. Philipe Academic**, serving Class III–VIII students across Bangla Medium and English Medium curricula.
 
