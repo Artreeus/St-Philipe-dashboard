@@ -41,5 +41,5 @@ export async function GET(req: NextRequest) {
       ?? s.guardians[0]?.guardian ?? null,
   }))
 
-  return NextResponse.json(rows)
+  return NextResponse.json({ students: rows })
 }

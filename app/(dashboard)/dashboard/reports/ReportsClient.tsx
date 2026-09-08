@@ -37,20 +37,24 @@ export function ReportsClient({
   const [sTo, setSTo] = useState("")
   const [studentRows, setStudentRows] = useState<any[] | null>(null)
   const [studentLoading, setStudentLoading] = useState(false)
+  const [studentError, setStudentError] = useState("")
 
   // ── Exams tab state ──
   const [examId, setExamId] = useState(exams[0]?.id ? String(exams[0].id) : "")
   const [examResult, setExamResult] = useState<any | null>(null)
   const [examLoading, setExamLoading] = useState(false)
+  const [examError, setExamError] = useState("")
 
   // ── SMS tab state ──
   const [smsFrom, setSmsFrom] = useState("")
   const [smsTo, setSmsTo] = useState("")
   const [smsResult, setSmsResult] = useState<any | null>(null)
   const [smsLoading, setSmsLoading] = useState(false)
+  const [smsError, setSmsError] = useState("")
 
   async function fetchStudents() {
     setStudentLoading(true)
+    setStudentError("")
     const p = new URLSearchParams()
     if (sClassId) p.set("classId", sClassId)
     if (sBatchId) p.set("batchId", sBatchId)
@@ -59,27 +63,44 @@ export function ReportsClient({
     if (sTo) p.set("to", sTo)
     const res = await fetch("/api/reports/students?" + p)
     const data = await res.json()
-    setStudentRows(data.students ?? [])
+    if (!res.ok) {
+      setStudentError(data.error ?? "Could not generate the student report.")
+      setStudentRows(null)
+    } else {
+      setStudentRows(data.students ?? [])
+    }
     setStudentLoading(false)
   }
 
   async function fetchExam() {
     if (!examId) return
     setExamLoading(true)
+    setExamError("")
     const res = await fetch("/api/reports/exams?examId=" + examId)
     const data = await res.json()
-    setExamResult(data)
+    if (!res.ok) {
+      setExamError(data.error ?? "Could not load the exam report.")
+      setExamResult(null)
+    } else {
+      setExamResult(data)
+    }
     setExamLoading(false)
   }
 
   async function fetchSms() {
     setSmsLoading(true)
+    setSmsError("")
     const p = new URLSearchParams()
     if (smsFrom) p.set("from", smsFrom)
     if (smsTo) p.set("to", smsTo)
     const res = await fetch("/api/reports/sms?" + p)
     const data = await res.json()
-    setSmsResult(data)
+    if (!res.ok) {
+      setSmsError(data.error ?? "Could not generate the SMS report.")
+      setSmsResult(null)
+    } else {
+      setSmsResult(data)
+    }
     setSmsLoading(false)
   }
 
@@ -87,7 +108,7 @@ export function ReportsClient({
     if (!studentRows) return
     const headers = ["Name", "Roll", "Class", "Batch", "Phone", "Status", "Admission Date"]
     const rows = studentRows.map((s: any) => [
-      s.name, s.rollNumber ?? "", s.class?.name ?? "", s.batch?.name ?? "",
+      s.name, s.roll ?? "", s.class?.name ?? "", s.batch?.name ?? "",
       s.phone ?? "", s.isActive ? "Active" : "Inactive",
       s.admissionDate ? new Date(s.admissionDate).toLocaleDateString("en-GB") : "",
     ])
@@ -148,6 +169,8 @@ export function ReportsClient({
               )}
             </div>
 
+            {studentError && <p className="text-sm text-red-600">{studentError}</p>}
+
             {studentRows !== null && (
               studentRows.length === 0 ? (
                 <p className="text-sm text-gray-500 py-4">No students match the selected filters.</p>
@@ -171,7 +194,7 @@ export function ReportsClient({
                         {studentRows.map((s: any) => (
                           <tr key={s.id} className="hover:bg-gray-50">
                             <td className="px-4 py-2.5 font-medium text-gray-900">{s.name}</td>
-                            <td className="px-4 py-2.5 text-gray-500">{s.rollNumber ?? "-"}</td>
+                            <td className="px-4 py-2.5 text-gray-500">{s.roll ?? "-"}</td>
                             <td className="px-4 py-2.5 text-gray-500">{s.class?.name ?? "-"}</td>
                             <td className="px-4 py-2.5 text-gray-500">{s.batch?.name ?? "-"}</td>
                             <td className="px-4 py-2.5 text-gray-500">{s.phone ?? "-"}</td>
@@ -208,6 +231,8 @@ export function ReportsClient({
                   </div>
                   <Button onClick={fetchExam} loading={examLoading}>Load Results</Button>
                 </div>
+
+                {examError && <p className="text-sm text-red-600">{examError}</p>}
 
                 {examResult && (
                   <div className="space-y-5">
@@ -252,7 +277,7 @@ export function ReportsClient({
                       <div>
                         <div className="text-sm font-medium text-gray-700 mb-2">Average Marks</div>
                         <div className="text-3xl font-bold text-[#1A2E6B]">{examResult.avgMarks}</div>
-                        <div className="text-xs text-gray-400">out of 100</div>
+                        <div className="text-xs text-gray-400">out of {examResult.totalMarks}</div>
                       </div>
                     </div>
                   </div>
@@ -278,6 +303,8 @@ export function ReportsClient({
               </div>
             </div>
             <Button onClick={fetchSms} loading={smsLoading}>Generate Report</Button>
+
+            {smsError && <p className="text-sm text-red-600">{smsError}</p>}
 
             {smsResult && (
               <div className="space-y-4">

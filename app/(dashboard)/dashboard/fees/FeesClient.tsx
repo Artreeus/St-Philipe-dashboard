@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button"
 import { Input, Select } from "@/components/ui/Input"
 import { Modal } from "@/components/ui/Modal"
 import { EmptyState } from "@/components/ui/EmptyState"
-import { Wallet, GraduationCap, ChevronLeft, ChevronRight, CheckCircle2, Download } from "lucide-react"
+import { Wallet, GraduationCap, ChevronLeft, ChevronRight, CheckCircle2, Download, Copy } from "lucide-react"
 
 interface StudentRow {
   id: string
@@ -76,6 +76,7 @@ export function FeesClient({ students, total, page, pages, paidMonths, year, tod
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
   const [result, setResult] = useState<PaymentResult | null>(null)
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     if (!searchQuery.trim() || selectedStudent) {
@@ -102,6 +103,7 @@ export function FeesClient({ students, total, page, pages, paidMonths, year, tod
     setMonths([])
     setError("")
     setResult(null)
+    setCopied(false)
     setModalOpen(true)
   }
 
@@ -192,9 +194,25 @@ export function FeesClient({ students, total, page, pages, paidMonths, year, tod
 
     doc.setFont("helvetica", "italic")
     doc.setFontSize(13)
-    doc.text("— John", w - 30, h - 14)
+    doc.text("- John Sir", w - 36, h - 14)
 
     doc.save(`Invoice-${payment.receiptNumber}.pdf`)
+  }
+
+  function paymentText(payment: PaymentResult) {
+    const monthsLabel = payment.months.map(m => MONTH_SHORT[m - 1]).join(", ")
+    return [
+      `Student: ${payment.student.name}`,
+      `Payment: BDT ${payment.amount.toLocaleString()}`,
+      `For: ${monthsLabel} ${payment.year}`,
+      `Receipt: ${payment.receiptNumber}`,
+      "- John Sir",
+    ].join("\n")
+  }
+
+  async function copyPaymentText(payment: PaymentResult) {
+    await navigator.clipboard.writeText(paymentText(payment))
+    setCopied(true)
   }
 
   function goPage(p: number) {
@@ -324,7 +342,13 @@ export function FeesClient({ students, total, page, pages, paidMonths, year, tod
                 {result.months.map(m => MONTH_SHORT[m - 1]).join(", ")} {result.year} · Receipt {result.receiptNumber}
               </p>
             </div>
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-left">
+              <pre className="whitespace-pre-wrap font-sans text-sm text-gray-700 select-text">{paymentText(result)}</pre>
+            </div>
             <div className="flex gap-2 justify-center pt-1">
+              <Button size="sm" variant="outline" onClick={() => copyPaymentText(result)}>
+                <Copy className="w-3.5 h-3.5" /> {copied ? "Copied" : "Copy Text"}
+              </Button>
               <Button size="sm" onClick={() => downloadInvoice(result)}>
                 <Download className="w-3.5 h-3.5" /> Download Invoice
               </Button>

@@ -28,12 +28,37 @@ export async function GET(req: NextRequest) {
   const total = marks.length
   const absent = marks.filter(m => m.isAbsent).length
   const scored = marks.filter(m => !m.isAbsent && m.obtainedMarks !== null)
+  const percentages = scored.map(mark => ((mark.obtainedMarks ?? 0) / exam.totalMarks) * 100)
+  const passed = percentages.filter(percentage => percentage >= 33).length
+  const failed = percentages.length - passed
+  const gradeDist = { "A+": 0, A: 0, "A-": 0, B: 0, C: 0, D: 0, F: 0 }
+
+  for (const percentage of percentages) {
+    const grade: keyof typeof gradeDist = percentage >= 80 ? "A+"
+      : percentage >= 70 ? "A"
+      : percentage >= 60 ? "A-"
+      : percentage >= 50 ? "B"
+      : percentage >= 40 ? "C"
+      : percentage >= 33 ? "D"
+      : "F"
+    gradeDist[grade]++
+  }
+
   const avgMarks = scored.length > 0
     ? (scored.reduce((s, m) => s + (m.obtainedMarks ?? 0), 0) / scored.length).toFixed(1)
     : "0.0"
+  const passRate = total > 0 ? ((passed / total) * 100).toFixed(1) : "0.0"
 
   return NextResponse.json({
     exam,
-    stats: { total, absent, scored: scored.length, avgMarks },
+    total,
+    absent,
+    scored: scored.length,
+    passed,
+    failed,
+    passRate,
+    gradeDist,
+    avgMarks,
+    totalMarks: exam.totalMarks,
   })
 }

@@ -67,7 +67,7 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ i
     include: {
       student: { select: { id: true, studentId: true, name: true, photoUrl: true, roll: true } },
     },
-    orderBy: [{ rank: "asc" }, { student: { name: "asc" } }],
+    orderBy: { student: { name: "asc" } },
   })
 
   const smsTemplate = exam.status === "PUBLISHED"
