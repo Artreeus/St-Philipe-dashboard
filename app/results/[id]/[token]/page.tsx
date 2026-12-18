@@ -31,7 +31,7 @@ export default async function PublicStudentResultPage({ params }: Params) {
 
   return (
     <div className="min-h-screen bg-[#EEF2FA] py-6 px-3 sm:py-10 sm:px-6 print:bg-white print:p-0">
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-5xl mx-auto">
         <StudentResultCard data={data} isPublic />
       </div>
     </div>

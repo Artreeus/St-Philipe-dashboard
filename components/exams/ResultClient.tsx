@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button"
 import { Badge } from "@/components/ui/Badge"
 import { Modal } from "@/components/ui/Modal"
 import { CopyResultLinkButton } from "@/components/results/CopyResultLinkButton"
-import { Send, Download, MessageSquare, Pencil, FileText } from "lucide-react"
+import { Send, Download, MessageSquare, Pencil, FileText, Award } from "lucide-react"
 import jsPDF from "jspdf"
 import autoTable from "jspdf-autotable"
 import { loadImageAsDataUrl } from "@/lib/pdf"
@@ -326,7 +326,7 @@ export function ResultClient({
                 <th className="text-center px-4 py-3">%</th>
                 <th className="text-center px-4 py-3">Status</th>
                 <th className="text-left px-4 py-3">Remarks</th>
-                {resultPaths && <th className="text-right px-3 py-3 w-12 print:hidden">Link</th>}
+                {resultPaths && <th className="text-right px-3 py-3 whitespace-nowrap print:hidden">Result Card</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -359,7 +359,7 @@ export function ResultClient({
                         )}
                         <div>
                           <Link
-                            href={`/dashboard/students/${m.student.id}#results`}
+                            href={`/dashboard/result/student/${m.student.id}`}
                             className="font-medium text-gray-900 hover:text-[#1A2E6B] hover:underline"
                           >
                             {m.student.name}
@@ -383,8 +383,17 @@ export function ResultClient({
                     </td>
                     <td className="px-4 py-2.5 text-gray-500 text-xs">{m.remarks || "—"}</td>
                     {resultPaths && (
-                      <td className="px-3 py-2.5 text-right print:hidden">
-                        {sharePath && <CopyResultLinkButton path={sharePath} variant="icon" />}
+                      <td className="px-3 py-2.5 text-right whitespace-nowrap print:hidden">
+                        <div className="inline-flex items-center gap-1">
+                          <Link
+                            href={`/dashboard/result/student/${m.student.id}`}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#1A2E6B] bg-[#1A2E6B]/8 hover:bg-[#1A2E6B]/15 rounded-md transition"
+                            title="View individual result card"
+                          >
+                            <Award className="w-3.5 h-3.5" /> Card
+                          </Link>
+                          {sharePath && <CopyResultLinkButton path={sharePath} variant="icon" title="Copy live individual result card link" />}
+                        </div>
                       </td>
                     )}
                   </tr>

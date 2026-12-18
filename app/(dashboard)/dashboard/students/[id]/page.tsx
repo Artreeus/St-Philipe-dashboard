@@ -1,4 +1,5 @@
 import { getOrgId } from "@/lib/org"
+import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { notFound } from "next/navigation"
@@ -13,7 +14,8 @@ import { CopyResultLinkButton } from "@/components/results/CopyResultLinkButton"
 import { StudentResultCard } from "@/components/results/StudentResultCard"
 
 export default async function StudentProfilePage({ params }: { params: Promise<{ id: string }> }) {
-  const orgId = await getOrgId()
+  const session = await auth()
+  const orgId = await getOrgId(session)
   if (!orgId) redirect("/dashboard")
 
   const { id } = await params
@@ -40,6 +42,7 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
 
   const resultCardData = await loadStudentResultCardData(student.id, orgId)
   const resultPath = getStudentResultPath(student.id)
+  const canOpenFullCard = session?.user?.role !== "RECEPTIONIST"
 
   const father = student.guardians.find(g => g.role === "FATHER")?.guardian ?? null
   const mother = student.guardians.find(g => g.role === "MOTHER")?.guardian ?? null
@@ -186,7 +189,11 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
       </div>
 
       {resultCardData && (
-        <StudentResultCard data={resultCardData} sharePath={resultPath} />
+        <StudentResultCard
+          data={resultCardData}
+          sharePath={resultPath}
+          standalonePath={canOpenFullCard ? `/dashboard/result/student/${student.id}` : undefined}
+        />
       )}
     </div>
   )

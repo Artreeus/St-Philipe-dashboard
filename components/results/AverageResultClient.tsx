@@ -579,7 +579,7 @@ export function AverageResultClient({
                       </td>
                       <td className="px-4 py-2.5">
                         <Link
-                          href={`/dashboard/students/${r.student.id}#results`}
+                          href={`/dashboard/result/student/${r.student.id}`}
                           className="font-medium text-gray-900 hover:text-[#1A2E6B] hover:underline block"
                         >
                           {r.student.name}
@@ -628,11 +628,11 @@ export function AverageResultClient({
                       <td className="px-3 py-2.5 text-right whitespace-nowrap print:hidden">
                         <div className="inline-flex items-center gap-1">
                           <Link
-                            href={`/dashboard/students/${r.student.id}#results`}
-                            className="p-1.5 text-gray-400 hover:text-[#1A2E6B] rounded hover:bg-gray-100"
+                            href={`/dashboard/result/student/${r.student.id}`}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#1A2E6B] bg-[#1A2E6B]/8 hover:bg-[#1A2E6B]/15 rounded-md transition"
                             title="Open student result card"
                           >
-                            <FileText className="w-3.5 h-3.5" />
+                            <Award className="w-3.5 h-3.5" /> Card
                           </Link>
                           <CopyResultLinkButton path={r.student.resultPath} variant="icon" />
                         </div>

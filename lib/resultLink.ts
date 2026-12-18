@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { prisma } from "@/lib/prisma"
+import { computeCompetitionRanks } from "@/lib/rank"
 
 function getSigningSecret(): string | null {
   return (
@@ -75,8 +76,15 @@ export interface StudentResultCardExam {
   isRetake: boolean
   rank: number | null
   totalScored: number
+  highestMarks: number | null
+  classAvgMarks: number | null
   remarks: string | null
   status: string
+}
+
+export interface OverallRankSummary {
+  rank: number | null
+  totalRanked: number
 }
 
 export interface StudentResultCardData {
@@ -95,6 +103,7 @@ export interface StudentResultCardData {
     batchName: string | null
   }
   exams: StudentResultCardExam[]
+  overallRankByType: Record<string, OverallRankSummary>
   lastUpdated: string | null
 }
 
@@ -118,6 +127,8 @@ export async function loadStudentResultCardData(
       photoUrl: true,
       roll: true,
       orgId: true,
+      classId: true,
+      batchId: true,
       class: { select: { name: true } },
       batch: { select: { name: true } },
       org: { select: { name: true } },
@@ -167,18 +178,77 @@ export async function loadStudentResultCardData(
   ])
 
   const examIds = marks.map(m => m.exam.id)
-  const scoredCounts = examIds.length > 0
-    ? await prisma.mark.groupBy({
-        by: ["examId"],
-        where: {
-          examId: { in: examIds },
-          isAbsent: false,
-          obtainedMarks: { not: null },
-        },
-        _count: { _all: true },
-      })
-    : []
-  const scoredCountMap = new Map(scoredCounts.map(c => [c.examId, c._count._all]))
+  const [examStats, peerMarks] = examIds.length > 0
+    ? await Promise.all([
+        prisma.mark.groupBy({
+          by: ["examId"],
+          where: {
+            examId: { in: examIds },
+            isAbsent: false,
+            obtainedMarks: { not: null },
+          },
+          _count: { _all: true },
+          _avg: { obtainedMarks: true },
+          _max: { obtainedMarks: true },
+        }),
+        prisma.mark.findMany({
+          where: {
+            examId: { in: examIds },
+            isAbsent: false,
+            obtainedMarks: { not: null },
+            student: {
+              orgId: student.orgId,
+              classId: student.classId,
+              ...(student.batchId ? { batchId: student.batchId } : {}),
+            },
+          },
+          select: {
+            examId: true,
+            studentId: true,
+            obtainedMarks: true,
+          },
+        }),
+      ])
+    : [[], []]
+
+  const statsMap = new Map(
+    examStats.map(c => [
+      c.examId,
+      {
+        totalScored: c._count._all,
+        highestMarks: c._max.obtainedMarks ?? null,
+        classAvgMarks: c._avg.obtainedMarks ?? null,
+      },
+    ])
+  )
+
+  const examMetaMap = new Map(marks.map(m => [m.exam.id, { type: m.exam.type, totalMarks: m.exam.totalMarks }]))
+  const types = Array.from(new Set(marks.map(m => m.exam.type)))
+  const overallRankByType: Record<string, OverallRankSummary> = {}
+
+  for (const bucket of ["ALL", ...types]) {
+    const totals = new Map<string, { obtained: number; possible: number }>()
+    for (const pm of peerMarks) {
+      if (pm.obtainedMarks === null) continue
+      const meta = examMetaMap.get(pm.examId)
+      if (!meta || meta.totalMarks <= 0) continue
+      if (bucket !== "ALL" && meta.type !== bucket) continue
+      const prev = totals.get(pm.studentId) ?? { obtained: 0, possible: 0 }
+      prev.obtained += pm.obtainedMarks
+      prev.possible += meta.totalMarks
+      totals.set(pm.studentId, prev)
+    }
+    const rankMap = computeCompetitionRanks(
+      Array.from(totals.entries()).map(([sid, t]) => ({
+        id: sid,
+        score: t.possible > 0 ? (t.obtained / t.possible) * 100 : null,
+      }))
+    )
+    overallRankByType[bucket] = {
+      rank: rankMap.get(student.id) ?? null,
+      totalRanked: rankMap.size,
+    }
+  }
 
   const settingMap = new Map(settings.map(s => [s.key, s.value]))
   const instituteName = settingMap.get("institute_name")?.trim() || student.org.name
@@ -187,6 +257,7 @@ export async function loadStudentResultCardData(
   const exams: StudentResultCardExam[] = marks.map(m => {
     const ts = Math.max(m.updatedAt.getTime(), m.exam.updatedAt.getTime())
     if (ts > latestTs) latestTs = ts
+    const st = statsMap.get(m.exam.id)
     return {
       markId: m.id,
       examId: m.exam.id,
@@ -198,7 +269,9 @@ export async function loadStudentResultCardData(
       isAbsent: m.isAbsent,
       isRetake: m.isRetake,
       rank: m.rank,
-      totalScored: scoredCountMap.get(m.exam.id) ?? 0,
+      totalScored: st?.totalScored ?? 0,
+      highestMarks: st?.highestMarks ?? null,
+      classAvgMarks: st?.classAvgMarks ?? null,
       remarks: m.remarks,
       status: m.exam.status,
     }
@@ -220,6 +293,7 @@ export async function loadStudentResultCardData(
       batchName: student.batch?.name ?? null,
     },
     exams,
+    overallRankByType,
     lastUpdated: latestTs > 0 ? new Date(latestTs).toISOString() : null,
   }
 }

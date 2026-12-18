@@ -69,7 +69,7 @@ export default async function ResultPage({ searchParams }: { searchParams: Promi
         action={
           <Link href="/dashboard/result/average">
             <Button size="sm">
-              <BarChart3 className="w-4 h-4" /> Average Results
+              <BarChart3 className="w-4 h-4" /> Average &amp; Result Cards
             </Button>
           </Link>
         }
