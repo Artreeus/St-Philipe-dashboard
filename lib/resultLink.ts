@@ -10,22 +10,22 @@ function getSigningSecret(): string | null {
   )
 }
 
-export function signStudentResultToken(studentId: string): string {
+function signToken(payload: string): string {
   const secret = getSigningSecret()
   if (!secret) {
     throw new Error("Missing AUTH_SECRET / NEXTAUTH_SECRET / RESULT_LINK_SECRET for signing result links")
   }
   return createHmac("sha256", secret)
-    .update(`student-result:v1:${studentId}`)
+    .update(payload)
     .digest("base64url")
     .slice(0, 22)
 }
 
-export function verifyStudentResultToken(studentId: string, token: string): boolean {
+function verifyToken(payload: string, token: string): boolean {
   const secret = getSigningSecret()
-  if (!secret || !studentId || !token) return false
+  if (!secret || !token) return false
   const expected = createHmac("sha256", secret)
-    .update(`student-result:v1:${studentId}`)
+    .update(payload)
     .digest("base64url")
     .slice(0, 22)
   const a = Buffer.from(expected, "utf8")
@@ -34,8 +34,33 @@ export function verifyStudentResultToken(studentId: string, token: string): bool
   return timingSafeEqual(a, b)
 }
 
+export function signStudentResultToken(studentId: string): string {
+  return signToken(`student-result:v1:${studentId}`)
+}
+
+export function verifyStudentResultToken(studentId: string, token: string): boolean {
+  if (!studentId) return false
+  return verifyToken(`student-result:v1:${studentId}`, token)
+}
+
 export function getStudentResultPath(studentId: string): string {
   return `/results/${encodeURIComponent(studentId)}/${signStudentResultToken(studentId)}`
+}
+
+export function signExamResultToken(examId: number): string {
+  if (!Number.isInteger(examId) || examId <= 0) {
+    throw new Error("Invalid examId")
+  }
+  return signToken(`exam-result:v1:${examId}`)
+}
+
+export function verifyExamResultToken(examId: number, token: string): boolean {
+  if (!Number.isInteger(examId) || examId <= 0) return false
+  return verifyToken(`exam-result:v1:${examId}`, token)
+}
+
+export function getExamResultPath(examId: number): string {
+  return `/results/exam/${examId}/${signExamResultToken(examId)}`
 }
 
 export interface StudentResultCardExam {
@@ -196,5 +221,131 @@ export async function loadStudentResultCardData(
     },
     exams,
     lastUpdated: latestTs > 0 ? new Date(latestTs).toISOString() : null,
+  }
+}
+
+export interface PublicExamResultMark {
+  id: number
+  obtainedMarks: number | null
+  isAbsent: boolean
+  isRetake: boolean
+  rank: number | null
+  remarks: string | null
+  student: {
+    name: string
+    roll: string | null
+  }
+}
+
+export interface PublicExamResultData {
+  institute: {
+    name: string
+    phone: string | null
+    address: string | null
+  }
+  exam: {
+    title: string
+    type: string
+    examDate: string
+    totalMarks: number
+    className: string
+    batchName: string | null
+  }
+  marks: PublicExamResultMark[]
+  lastUpdated: string
+}
+
+/**
+ * Loads minimal, non-PII data for a single PUBLISHED exam shared via signed link.
+ * Returns null for DRAFT/ARCHIVED exams, inactive orgs, or unknown IDs.
+ * Excludes student IDs, photos, phone numbers, guardians, notes, and internal links.
+ */
+export async function loadPublicExamResultData(
+  examId: number
+): Promise<PublicExamResultData | null> {
+  if (!Number.isInteger(examId) || examId <= 0) return null
+
+  const exam = await prisma.exam.findFirst({
+    where: {
+      id: examId,
+      status: "PUBLISHED",
+      org: { isActive: true },
+    },
+    select: {
+      id: true,
+      title: true,
+      type: true,
+      examDate: true,
+      totalMarks: true,
+      orgId: true,
+      updatedAt: true,
+      class: { select: { name: true } },
+      batch: { select: { name: true } },
+      org: { select: { name: true } },
+    },
+  })
+
+  if (!exam) return null
+
+  const [settings, marks] = await Promise.all([
+    prisma.systemSetting.findMany({
+      where: {
+        orgId: exam.orgId,
+        key: { in: ["institute_name", "institute_phone", "institute_address"] },
+      },
+      select: { key: true, value: true },
+    }),
+    prisma.mark.findMany({
+      where: { examId: exam.id },
+      select: {
+        id: true,
+        obtainedMarks: true,
+        isAbsent: true,
+        isRetake: true,
+        rank: true,
+        remarks: true,
+        updatedAt: true,
+        student: { select: { name: true, roll: true } },
+      },
+      orderBy: [{ rank: { sort: "asc", nulls: "last" } }, { student: { name: "asc" } }],
+    }),
+  ])
+
+  const settingMap = new Map(settings.map(s => [s.key, s.value]))
+  const instituteName = settingMap.get("institute_name")?.trim() || exam.org.name
+
+  let latestTs = exam.updatedAt.getTime()
+  const safeMarks: PublicExamResultMark[] = marks.map(m => {
+    if (m.updatedAt.getTime() > latestTs) latestTs = m.updatedAt.getTime()
+    return {
+      id: m.id,
+      obtainedMarks: m.obtainedMarks,
+      isAbsent: m.isAbsent,
+      isRetake: m.isRetake,
+      rank: m.rank,
+      remarks: m.remarks,
+      student: {
+        name: m.student.name,
+        roll: m.student.roll,
+      },
+    }
+  })
+
+  return {
+    institute: {
+      name: instituteName,
+      phone: settingMap.get("institute_phone")?.trim() || null,
+      address: settingMap.get("institute_address")?.trim() || null,
+    },
+    exam: {
+      title: exam.title,
+      type: exam.type,
+      examDate: exam.examDate.toISOString(),
+      totalMarks: exam.totalMarks,
+      className: exam.class.name,
+      batchName: exam.batch?.name ?? null,
+    },
+    marks: safeMarks,
+    lastUpdated: new Date(latestTs).toISOString(),
   }
 }

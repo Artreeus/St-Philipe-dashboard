@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/PageHeader"
 import { Badge } from "@/components/ui/Badge"
 import { MarksEntry } from "@/components/exams/MarksEntry"
 import { ResultClient } from "@/components/exams/ResultClient"
-import { getStudentResultPath } from "@/lib/resultLink"
+import { getExamResultPath, getStudentResultPath } from "@/lib/resultLink"
 
 const TYPE_LABELS: Record<string, string> = {
   WEEKLY: "Weekly", MONTHLY: "Monthly", MODEL_TEST: "Model Test",
@@ -78,6 +78,7 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ i
   const resultPaths = Object.fromEntries(
     marks.map(m => [m.student.id, getStudentResultPath(m.student.id)])
   )
+  const examSharePath = exam.status === "PUBLISHED" ? getExamResultPath(examId) : undefined
 
   return (
     <div>
@@ -96,6 +97,7 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ i
         orgName={org?.name ?? "St. Philipe Academic"}
         smsTemplate={smsTemplate ? { name: smsTemplate.name, body: smsTemplate.body, variables: smsTemplate.variables } : null}
         resultPaths={resultPaths}
+        examSharePath={examSharePath}
       />
     </div>
   )

@@ -37,6 +37,7 @@ interface Props {
   orgName: string
   smsTemplate: SmsTemplate | null
   resultPaths?: Record<string, string>
+  examSharePath?: string
 }
 
 function renderPreview(body: string, examTitle: string, totalMarks: number) {
@@ -61,6 +62,7 @@ export function ResultClient({
   orgName,
   smsTemplate,
   resultPaths,
+  examSharePath,
 }: Props) {
   const router = useRouter()
   const [sending, setSending] = useState(false)
@@ -220,6 +222,13 @@ export function ResultClient({
               <Button size="sm" onClick={() => setShowSmsModal(true)} loading={sending}>
                 <Send className="w-3.5 h-3.5" /> Send Result SMS
               </Button>
+              {examSharePath && (
+                <CopyResultLinkButton
+                  path={examSharePath}
+                  label="Copy Public Link"
+                  title="Copy secret link for this published exam (safe to share in guardians group)"
+                />
+              )}
               <Button size="sm" variant="outline" onClick={() => router.push(`/dashboard/result/${examId}/marks`)}>
                 <Pencil className="w-3.5 h-3.5" /> Edit Marks
               </Button>
