@@ -27,13 +27,10 @@ export function PublicExamResultClient({ data }: { data: PublicExamResultData })
     () => sortedMarks.filter(m => !m.isAbsent && m.obtainedMarks !== null),
     [sortedMarks]
   )
-  const scored = scoredMarks.length
-  const absent = sortedMarks.filter(m => m.isAbsent).length
-
-  const avgMarks = scored > 0
-    ? scoredMarks.reduce((sum, m) => sum + (m.obtainedMarks ?? 0), 0) / scored
-    : null
-  const avgPct = avgMarks !== null && exam.totalMarks > 0 ? (avgMarks / exam.totalMarks) * 100 : null
+  const hasAnyRoll = useMemo(
+    () => sortedMarks.some(m => Boolean(m.student.roll?.trim())),
+    [sortedMarks]
+  )
 
   async function downloadPdf() {
     const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
@@ -58,22 +55,22 @@ export function PublicExamResultClient({ data }: { data: PublicExamResultData })
     doc.setFontSize(9)
     doc.setTextColor(100)
     const classLabel = `${exam.className}${exam.batchName ? ` (${exam.batchName})` : ""}`
-    const avgLabel = avgMarks !== null && avgPct !== null
-      ? `  |  Average: ${avgMarks.toFixed(1)}/${exam.totalMarks} (${avgPct.toFixed(1)}%)`
-      : ""
-    doc.text(`${classLabel}  |  ${examTypeLabel}  |  ${examDateLabel}  |  Total: ${exam.totalMarks}${avgLabel}`, 34, 28)
+    doc.text(`${classLabel}  |  ${examTypeLabel}  |  ${examDateLabel}  |  Total: ${exam.totalMarks}`, 34, 28)
+
+    const head = hasAnyRoll
+      ? [["Rank", "Student", "Roll", "Marks", "%", "Remarks"]]
+      : [["Rank", "Student", "Marks", "%", "Remarks"]]
+    const body = scoredMarks.map(m => {
+      const pct = exam.totalMarks > 0 ? `${((m.obtainedMarks! / exam.totalMarks) * 100).toFixed(1)}%` : "—"
+      return hasAnyRoll
+        ? [m.rank ? formatOrdinal(m.rank) : "—", m.student.name, m.student.roll?.trim() || "—", `${m.obtainedMarks} / ${exam.totalMarks}`, pct, m.remarks ?? "—"]
+        : [m.rank ? formatOrdinal(m.rank) : "—", m.student.name, `${m.obtainedMarks} / ${exam.totalMarks}`, pct, m.remarks ?? "—"]
+    })
 
     autoTable(doc, {
       startY: 34,
-      head: [["Rank", "Student", "Roll", "Marks", "%", "Remarks"]],
-      body: scoredMarks.map(m => [
-        m.rank ? formatOrdinal(m.rank) : "—",
-        m.student.name,
-        m.student.roll ?? "—",
-        `${m.obtainedMarks} / ${exam.totalMarks}`,
-        exam.totalMarks > 0 ? `${((m.obtainedMarks! / exam.totalMarks) * 100).toFixed(1)}%` : "—",
-        m.remarks ?? "—",
-      ]),
+      head,
+      body,
       headStyles: { fillColor: [26, 46, 107], textColor: [255, 255, 255] },
       styles: { fontSize: 9 },
       didParseCell(hook) {
@@ -145,27 +142,6 @@ export function PublicExamResultClient({ data }: { data: PublicExamResultData })
       </div>
 
       <div className="p-5 sm:p-6 space-y-5">
-        {/* Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { label: "Total", value: String(sortedMarks.length), sub: null, color: "text-[#1A2E6B]" },
-            { label: "Scored", value: String(scored), sub: null, color: "text-emerald-600" },
-            { label: "Absent", value: String(absent), sub: null, color: "text-gray-400" },
-            {
-              label: "Average",
-              value: avgMarks !== null ? `${avgMarks.toFixed(1)} / ${exam.totalMarks}` : "—",
-              sub: avgPct !== null ? `${avgPct.toFixed(1)}% of scored` : null,
-              color: "text-[#C8922A]",
-            },
-          ].map(s => (
-            <div key={s.label} className="rounded-xl border border-gray-200 bg-[#F7F9FD] p-3.5 text-center">
-              <p className={`text-xl sm:text-2xl font-bold ${s.color}`}>{s.value}</p>
-              <p className="text-xs text-gray-500 mt-0.5">{s.label}</p>
-              {s.sub && <p className="text-[11px] text-gray-400 mt-0.5">{s.sub}</p>}
-            </div>
-          ))}
-        </div>
-
         {/* Legend */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Merit List</p>
@@ -190,7 +166,7 @@ export function PublicExamResultClient({ data }: { data: PublicExamResultData })
                 <tr className="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wide">
                   <th className="text-center px-3 py-3 w-16">Rank</th>
                   <th className="text-left px-4 py-3">Student</th>
-                  <th className="text-center px-3 py-3">Roll</th>
+                  {hasAnyRoll && <th className="text-center px-3 py-3">Roll</th>}
                   <th className="text-center px-3 py-3 whitespace-nowrap">Marks</th>
                   <th className="text-center px-3 py-3">%</th>
                   <th className="text-center px-3 py-3">Status</th>
@@ -227,9 +203,11 @@ export function PublicExamResultClient({ data }: { data: PublicExamResultData })
                           <span className="font-medium text-gray-900">{m.student.name}</span>
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 text-center font-mono text-xs text-gray-600 whitespace-nowrap">
-                        {m.student.roll ?? "—"}
-                      </td>
+                      {hasAnyRoll && (
+                        <td className="px-3 py-2.5 text-center font-mono text-xs text-gray-600 whitespace-nowrap">
+                          {m.student.roll?.trim() || "—"}
+                        </td>
+                      )}
                       <td className="px-3 py-2.5 text-center font-mono text-gray-900 whitespace-nowrap">
                         {m.isAbsent ? <span className="text-gray-400">Absent</span> : `${obtained ?? "—"} / ${exam.totalMarks}`}
                       </td>
