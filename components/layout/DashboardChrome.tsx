@@ -33,28 +33,32 @@ export function DashboardChrome({ role, name, email, activeOrgName, exitRedirect
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      <Sidebar
-        role={role}
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        collapsed={collapsed}
-        onToggle={toggleCollapsed}
-      />
+    <div className="flex h-screen overflow-hidden print:block print:h-auto print:overflow-visible">
+      <div className="print:hidden flex flex-shrink-0">
+        <Sidebar
+          role={role}
+          open={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+          collapsed={collapsed}
+          onToggle={toggleCollapsed}
+        />
+      </div>
 
       {/* Mobile backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden print:hidden"
           onClick={() => setSidebarOpen(false)}
           aria-hidden
         />
       )}
 
-      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
-        <Topbar userName={name} userEmail={email} role={role} onMenuClick={() => setSidebarOpen(true)} />
-        {activeOrgName && <OrgContextBanner orgName={activeOrgName} exitRedirect={exitRedirect} />}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-background">
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0 print:block print:overflow-visible">
+        <div className="print:hidden">
+          <Topbar userName={name} userEmail={email} role={role} onMenuClick={() => setSidebarOpen(true)} />
+          {activeOrgName && <OrgContextBanner orgName={activeOrgName} exitRedirect={exitRedirect} />}
+        </div>
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-background print:overflow-visible print:p-0 print:bg-white">
           {children}
         </main>
       </div>

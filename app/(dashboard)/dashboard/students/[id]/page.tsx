@@ -7,7 +7,10 @@ import Link from "next/link"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { Badge } from "@/components/ui/Badge"
 import { Button } from "@/components/ui/Button"
-import { Pencil, User, Phone, Calendar, BookOpen, Users, FileText } from "lucide-react"
+import { Pencil, Plus, User, Phone, Calendar, BookOpen, Users, FileText } from "lucide-react"
+import { getStudentResultPath, loadStudentResultCardData } from "@/lib/resultLink"
+import { CopyResultLinkButton } from "@/components/results/CopyResultLinkButton"
+import { StudentResultCard } from "@/components/results/StudentResultCard"
 
 export default async function StudentProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const orgId = await getOrgId()
@@ -34,6 +37,9 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
   })
 
   if (!student) notFound()
+
+  const resultCardData = await loadStudentResultCardData(student.id, orgId)
+  const resultPath = getStudentResultPath(student.id)
 
   const father = student.guardians.find(g => g.role === "FATHER")?.guardian ?? null
   const mother = student.guardians.find(g => g.role === "MOTHER")?.guardian ?? null
@@ -106,23 +112,30 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
   )
 
   return (
-    <div>
-      <PageHeader
-        title={student.name}
-        subtitle={student.studentId}
-        breadcrumbs={[
-          { label: "Dashboard", href: "/dashboard" },
-          { label: "Students", href: "/dashboard/students" },
-          { label: student.name },
-        ]}
-        action={
-          <Link href={`/dashboard/students/${student.id}/edit`}>
-            <Button size="sm" variant="outline"><Pencil className="w-4 h-4" /> Edit</Button>
-          </Link>
-        }
-      />
+    <div className="space-y-6">
+      <div className="print:hidden">
+        <PageHeader
+          title={student.name}
+          subtitle={student.studentId}
+          breadcrumbs={[
+            { label: "Dashboard", href: "/dashboard" },
+            { label: "Students", href: "/dashboard/students" },
+            { label: student.name },
+          ]}
+          action={
+            <div className="flex items-center gap-2 flex-wrap">
+              <CopyResultLinkButton path={resultPath} label="Result Link" />
+              <Link href={`/dashboard/students/${student.id}/edit`}>
+                <Button size="sm" variant="outline"><Pencil className="w-4 h-4" /> Edit</Button>
+              </Link>
+              <Link href="/dashboard/students/new">
+                <Button size="sm"><Plus className="w-4 h-4" /> Add New</Button>
+              </Link>
+            </div>
+          }
+        />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left column — photo + status */}
         <div className="bg-white rounded-xl border border-gray-200 p-6 flex flex-col items-center gap-4">
           <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-[#1A2E6B]/10 flex-shrink-0">
@@ -169,7 +182,12 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
             </div>
           </div>
         )}
+        </div>
       </div>
+
+      {resultCardData && (
+        <StudentResultCard data={resultCardData} sharePath={resultPath} />
+      )}
     </div>
   )
 }

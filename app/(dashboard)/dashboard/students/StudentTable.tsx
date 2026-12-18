@@ -6,6 +6,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import { Eye, Pencil, Trash2, RotateCcw, GraduationCap, ChevronLeft, ChevronRight } from "lucide-react"
 import { Badge } from "@/components/ui/Badge"
 import { EmptyState } from "@/components/ui/EmptyState"
+import { CopyResultLinkButton } from "@/components/results/CopyResultLinkButton"
 
 interface Student {
   id: string
@@ -25,9 +26,10 @@ interface Props {
   total: number
   page: number
   pages: number
+  resultPaths?: Record<string, string>
 }
 
-export function StudentTable({ students, total, page, pages }: Props) {
+export function StudentTable({ students, total, page, pages, resultPaths }: Props) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -109,6 +111,9 @@ export function StudentTable({ students, total, page, pages }: Props) {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1">
+                      {resultPaths?.[s.id] && (
+                        <CopyResultLinkButton path={resultPaths[s.id]} variant="icon" title="Copy live result link" />
+                      )}
                       <Link href={`/dashboard/students/${s.id}`} className="p-1.5 text-gray-400 hover:text-[#1A2E6B] rounded hover:bg-gray-100" title="View">
                         <Eye className="w-3.5 h-3.5" />
                       </Link>

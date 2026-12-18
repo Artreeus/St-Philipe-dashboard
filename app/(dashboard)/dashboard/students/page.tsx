@@ -7,6 +7,7 @@ import { StudentFilters } from "./StudentFilters"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { Button } from "@/components/ui/Button"
 import { Plus } from "lucide-react"
+import { getStudentResultPath } from "@/lib/resultLink"
 
 interface SearchParams {
   search?: string
@@ -72,6 +73,10 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     return `/dashboard/students?${q.toString()}`
   }
 
+  const resultPaths = Object.fromEntries(
+    students.map(s => [s.id, getStudentResultPath(s.id)])
+  )
+
   return (
     <div>
       <PageHeader
@@ -80,7 +85,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Students" }]}
         action={
           <Link href="/dashboard/students/new">
-            <Button size="sm"><Plus className="w-4 h-4" /> Add Student</Button>
+            <Button size="sm"><Plus className="w-4 h-4" /> Add New Student</Button>
           </Link>
         }
       />
@@ -102,7 +107,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       </div>
 
       <StudentFilters classes={classes} currentClassId={classId} currentBatchId={batchId} currentStatus={status} currentSearch={search} />
-      <StudentTable students={students} total={total} page={page} pages={Math.ceil(total / limit)} />
+      <StudentTable students={students} total={total} page={page} pages={Math.ceil(total / limit)} resultPaths={resultPaths} />
     </div>
   )
 }

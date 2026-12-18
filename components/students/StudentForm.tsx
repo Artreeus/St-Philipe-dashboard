@@ -122,6 +122,7 @@ export function StudentForm({ classes, initialData, mode }: Props) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const [successMsg, setSuccessMsg] = useState<{ name: string; studentId: string; id: string } | null>(null)
 
   const [name, setName] = useState(initialData?.name ?? "")
   const [phone, setPhone] = useState(initialData?.phone ?? "")
@@ -153,8 +154,22 @@ export function StudentForm({ classes, initialData, mode }: Props) {
     initialData?.mother ? { ...initialData.mother } : { ...EMPTY_GUARDIAN }
   )
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  function resetForNextStudent() {
+    setName("")
+    setPhone("")
+    setPhotoUrl(null)
+    setRoll("")
+    setReligion("")
+    setNotes("")
+    setFatherEnabled(false)
+    setFather({ ...EMPTY_GUARDIAN })
+    setMotherEnabled(false)
+    setMother({ ...EMPTY_GUARDIAN })
+    setError("")
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }
+
+  async function saveStudent(addAnother: boolean) {
     if (!name.trim()) { setError("Name is required"); return }
     if (!classId) { setError("Class is required"); return }
 
@@ -174,7 +189,7 @@ export function StudentForm({ classes, initialData, mode }: Props) {
       email: mother.email?.trim() || null,
     } : null
 
-    setLoading(true); setError("")
+    setLoading(true); setError(""); setSuccessMsg(null)
 
     const payload: any = {
       name: name.trim(),
@@ -207,12 +222,38 @@ export function StudentForm({ classes, initialData, mode }: Props) {
       return
     }
 
+    if (addAnother && mode === "create") {
+      setSuccessMsg({ name: data.name, studentId: data.studentId, id: data.id })
+      resetForNextStudent()
+      router.refresh()
+      return
+    }
+
     router.push(`/dashboard/students/${data.id}`)
     router.refresh()
   }
 
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    await saveStudent(false)
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {successMsg && (
+        <div className="flex items-center justify-between gap-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
+          <span>
+            Added <strong>{successMsg.name}</strong> (<span className="font-mono">{successMsg.studentId}</span>). Ready for the next student.
+          </span>
+          <button
+            type="button"
+            onClick={() => router.push(`/dashboard/students/${successMsg.id}`)}
+            className="text-xs font-semibold text-emerald-900 underline whitespace-nowrap"
+          >
+            View profile
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 
         {/* Left: Photo + Student Info */}
@@ -294,10 +335,15 @@ export function StudentForm({ classes, initialData, mode }: Props) {
 
       {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{error}</p>}
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <Button type="submit" loading={loading}>
           {mode === "create" ? "Add Student" : "Save Changes"}
         </Button>
+        {mode === "create" && (
+          <Button type="button" variant="outline" loading={loading} onClick={() => saveStudent(true)}>
+            Save &amp; Add New
+          </Button>
+        )}
         <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>
       </div>
     </form>

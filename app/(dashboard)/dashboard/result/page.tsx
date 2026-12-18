@@ -2,6 +2,9 @@ import { getOrgId } from "@/lib/org"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { PageHeader } from "@/components/ui/PageHeader"
+import { Button } from "@/components/ui/Button"
+import Link from "next/link"
+import { BarChart3 } from "lucide-react"
 import { ResultListClient } from "./ResultListClient"
 
 interface SearchParams {
@@ -63,6 +66,13 @@ export default async function ResultPage({ searchParams }: { searchParams: Promi
         title="Result"
         subtitle={`${total} exam${total !== 1 ? "s" : ""}`}
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Result" }]}
+        action={
+          <Link href="/dashboard/result/average">
+            <Button size="sm">
+              <BarChart3 className="w-4 h-4" /> Average Results
+            </Button>
+          </Link>
+        }
       />
       <ResultListClient
         exams={exams as any}
