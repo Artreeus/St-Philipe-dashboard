@@ -1,18 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
 type Params = { params: Promise<{ id: string }> }
 
-export async function POST(_req: NextRequest, { params }: Params) {
-  const session = await auth()
-  if (session?.user?.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-  }
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+export async function POST(req: NextRequest, { params }: Params) {
+  const access = await requireOrgAccess(ROLES.SUPER_ADMIN)
+  if (access.error) return access.error
+  const { userId: actorId, orgId } = access.ctx
 
   const { id: userId } = await params
 
@@ -31,17 +27,14 @@ export async function POST(_req: NextRequest, { params }: Params) {
   }
 
   await prisma.userOrganization.create({ data: { userId, orgId } })
+  await logAction(actorId, orgId, "ASSIGN_ORG", "User", userId, undefined, getClientIp(req))
   return NextResponse.json({ ok: true }, { status: 201 })
 }
 
-export async function DELETE(_req: NextRequest, { params }: Params) {
-  const session = await auth()
-  if (session?.user?.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-  }
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+export async function DELETE(req: NextRequest, { params }: Params) {
+  const access = await requireOrgAccess(ROLES.SUPER_ADMIN)
+  if (access.error) return access.error
+  const { userId: actorId, orgId } = access.ctx
 
   const { id: userId } = await params
 
@@ -56,5 +49,6 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   }
 
   await prisma.userOrganization.delete({ where: { userId_orgId: { userId, orgId } } })
+  await logAction(actorId, orgId, "REMOVE_ORG", "User", userId, undefined, getClientIp(req))
   return NextResponse.json({ ok: true })
 }

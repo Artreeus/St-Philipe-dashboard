@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
 const guardianSchema = z.object({
   name: z.string().min(1),
@@ -27,11 +27,9 @@ const schema = z.object({
 })
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.ALL)
+  if (access.error) return access.error
+  const { orgId } = access.ctx
 
   const { id } = await params
   const student = await prisma.student.findUnique({
@@ -47,11 +45,9 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
 }
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.STUDENTS_WRITE)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const { id } = await params
   const body = await req.json()
@@ -88,15 +84,14 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     where: { id, orgId },
     include: { class: true, batch: true, guardians: { include: { guardian: true } } },
   })
+  await logAction(userId, orgId, "UPDATE", "Student", id, student?.name, getClientIp(req))
   return NextResponse.json(student)
 }
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.ADMIN)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const { id } = await params
 
@@ -107,9 +102,11 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   })
 
   // 2. Delete the student
-  await prisma.student.delete({
+  const deleted = await prisma.student.delete({
     where: { id, orgId },
+    select: { name: true, studentId: true },
   })
+  await logAction(userId, orgId, "DELETE", "Student", id, `${deleted.studentId} ${deleted.name}`, getClientIp(req))
 
   return NextResponse.json({ ok: true })
 }

@@ -51,11 +51,29 @@ export async function sendExamReminders(examId: number): Promise<ReminderOutcome
   // Collect all recipients: admins + batch teacher (deduplicated)
   const phones = new Set<string>()
 
-  // Org admins (SUPER_ADMIN and ADMIN)
-  const adminRole = await prisma.role.findMany({ where: { name: { in: ["SUPER_ADMIN", "ADMIN"] } }, select: { id: true } })
-  const adminRoleIds = adminRole.map(r => r.id)
+  // Org admins (primary + multi-org ADMIN) and SUPER_ADMIN (unscoped or assigned to this org)
   const admins = await prisma.user.findMany({
-    where: { orgId: exam.orgId, roleId: { in: adminRoleIds }, isActive: true, phone: { not: null } },
+    where: {
+      isActive: true,
+      phone: { not: null },
+      OR: [
+        {
+          role: { name: "SUPER_ADMIN" },
+          OR: [
+            { orgId: null },
+            { orgId: exam.orgId },
+            { extraOrgs: { some: { orgId: exam.orgId } } },
+          ],
+        },
+        {
+          role: { name: "ADMIN" },
+          OR: [
+            { orgId: exam.orgId },
+            { extraOrgs: { some: { orgId: exam.orgId } } },
+          ],
+        },
+      ],
+    },
     select: { phone: true },
   })
   admins.forEach(a => { if (a.phone) phones.add(a.phone) })

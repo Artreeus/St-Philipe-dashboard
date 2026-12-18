@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, ROLES } from "@/lib/authz"
 
 export async function GET(req: NextRequest) {
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.REPORTS)
+  if (access.error) return access.error
+  const { orgId } = access.ctx
 
   const { searchParams } = req.nextUrl
   const examId = searchParams.get("examId") ? Number(searchParams.get("examId")) : undefined

@@ -63,8 +63,12 @@ export function ResultClient({ examId, totalMarks, status, marks, examTitle, exa
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),
     })
-    const data = await res.json()
+    const data = await res.json().catch(() => ({}))
     setSending(false)
+    if (!res.ok) {
+      alert(data.error ?? "Failed to send SMS")
+      return
+    }
     setSentCount(data.sent ?? 0)
     router.refresh()
   }

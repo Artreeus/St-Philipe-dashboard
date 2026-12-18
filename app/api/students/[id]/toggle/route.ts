@@ -1,14 +1,12 @@
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
 import { NextResponse } from "next/server"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
-export async function PATCH(_: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const access = await requireOrgAccess(ROLES.STUDENTS_WRITE)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const { id } = await params
   const student = await prisma.student.findUnique({ where: { id, orgId } })
@@ -17,5 +15,6 @@ export async function PATCH(_: Request, { params }: { params: Promise<{ id: stri
     where: { id, orgId },
     data: { isActive: !student.isActive },
   })
+  await logAction(userId, orgId, updated.isActive ? "RESTORE" : "ARCHIVE", "Student", id, student.studentId, getClientIp(req))
   return NextResponse.json({ isActive: updated.isActive })
 }

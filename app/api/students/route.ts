@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { generateStudentId } from "@/lib/studentId"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
 const guardianSchema = z.object({
   name: z.string().min(1),
@@ -36,12 +36,20 @@ function primaryGuardian(guardians: Array<{ role: string; guardian: { name: stri
   )
 }
 
-export async function GET(req: Request) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+function isStudentIdConflict(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false
+  const e = err as { code?: unknown; meta?: { target?: unknown } }
+  if (e.code !== "P2002") return false
+  const target = e.meta?.target
+  if (Array.isArray(target)) return target.includes("studentId")
+  if (typeof target === "string") return target.includes("studentId")
+  return false
+}
 
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+export async function GET(req: Request) {
+  const access = await requireOrgAccess(ROLES.ALL)
+  if (access.error) return access.error
+  const { orgId } = access.ctx
 
   const { searchParams } = new URL(req.url)
   const search = searchParams.get("search") ?? ""
@@ -91,11 +99,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.STUDENTS_WRITE)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const body = await req.json()
   const parsed = schema.safeParse(body)
@@ -103,15 +109,28 @@ export async function POST(req: Request) {
 
   const { father, mother, admissionDate, ...data } = parsed.data
 
-  const studentId = await generateStudentId(orgId)
-  const student = await prisma.student.create({
-    data: {
-      ...data,
-      studentId,
-      orgId,
-      admissionDate: admissionDate ? new Date(admissionDate) : new Date(),
-    },
-  })
+  let student: Awaited<ReturnType<typeof prisma.student.create>> | null = null
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const studentId = await generateStudentId(orgId)
+    try {
+      student = await prisma.student.create({
+        data: {
+          ...data,
+          studentId,
+          orgId,
+          admissionDate: admissionDate ? new Date(admissionDate) : new Date(),
+        },
+      })
+      break
+    } catch (err) {
+      if (isStudentIdConflict(err) && attempt < 4) continue
+      throw err
+    }
+  }
+  if (!student) {
+    return NextResponse.json({ error: "Could not allocate student ID. Please retry." }, { status: 409 })
+  }
+  const createdStudent = student
 
   const safeOrgId: string = orgId
 
@@ -122,16 +141,17 @@ export async function POST(req: Request) {
       update: { name: info.name, whatsapp: info.whatsapp ?? null, email: info.email ?? null, profession: info.profession, relation },
       create: { name: info.name, phone: info.phone, whatsapp: info.whatsapp ?? undefined, email: info.email ?? undefined, profession: info.profession, relation, orgId: safeOrgId },
     })
-    await prisma.studentGuardian.create({ data: { studentId: student.id, guardianId: guardian.id, role } })
+    await prisma.studentGuardian.create({ data: { studentId: createdStudent.id, guardianId: guardian.id, role } })
   }
 
   await linkGuardian(father, "FATHER", "Father")
   await linkGuardian(mother, "MOTHER", "Mother")
 
   const final = await prisma.student.findUnique({
-    where: { id: student.id },
+    where: { id: createdStudent.id },
     include: { class: true, batch: true, guardians: { include: { guardian: true } } },
   })
 
+  await logAction(userId, orgId, "CREATE", "Student", createdStudent.id, `${createdStudent.studentId} ${createdStudent.name}`, getClientIp(req))
   return NextResponse.json(final, { status: 201 })
 }

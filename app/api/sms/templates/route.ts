@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
 export async function GET() {
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.SMS)
+  if (access.error) return access.error
+  const { orgId } = access.ctx
 
   const templates = await prisma.smsTemplate.findMany({
     where: { orgId },
@@ -14,8 +16,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.SMS)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const body = await req.json()
   const { name, body: templateBody, variables } = body
@@ -30,5 +33,6 @@ export async function POST(req: NextRequest) {
       orgId,
     },
   })
+  await logAction(userId, orgId, "CREATE", "SmsTemplate", String(template.id), template.name, getClientIp(req))
   return NextResponse.json(template, { status: 201 })
 }

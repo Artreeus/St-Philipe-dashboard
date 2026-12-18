@@ -15,8 +15,12 @@ export default async function DashboardPage() {
   const role = session?.user?.role as RoleName
   const name = session?.user?.name ?? "User"
 
-  const orgId = await getOrgId()
-  if (!orgId) redirect("/dashboard/organizations")
+  const orgId = await getOrgId(session)
+  if (!orgId) {
+    if (role === "SUPER_ADMIN") redirect("/dashboard/organizations")
+    if (session?.user?.isMultiOrg) redirect("/dashboard/select-org")
+    redirect("/unauthorized")
+  }
 
   const now = new Date()
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)

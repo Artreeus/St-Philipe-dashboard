@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
 const schema = z.object({
   name: z.string().min(1).optional(),
@@ -16,30 +16,28 @@ const schema = z.object({
 })
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.ADMIN)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const { id } = await params
   const body = await req.json()
   const parsed = schema.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
   const batch = await prisma.batch.update({ where: { id: Number(id), orgId }, data: parsed.data })
+  await logAction(userId, orgId, "UPDATE", "Batch", id, batch.name, getClientIp(req))
   return NextResponse.json(batch)
 }
 
-export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const access = await requireOrgAccess(ROLES.ADMIN)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const { id } = await params
   const students = await prisma.student.count({ where: { batchId: Number(id), orgId } })
   if (students > 0) return NextResponse.json({ error: "Batch has students" }, { status: 409 })
   await prisma.batch.delete({ where: { id: Number(id), orgId } })
+  await logAction(userId, orgId, "DELETE", "Batch", id, undefined, getClientIp(req))
   return NextResponse.json({ ok: true })
 }

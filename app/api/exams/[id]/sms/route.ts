@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { sendAndLog, renderTemplate } from "@/lib/mimsms"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
 type Params = { params: Promise<{ id: string }> }
 
 export async function POST(req: NextRequest, { params }: Params) {
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.SMS)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const { id } = await params
   const examId = Number(id)
@@ -66,5 +68,6 @@ export async function POST(req: NextRequest, { params }: Params) {
     sent++
   }
 
+  await logAction(userId, orgId, "SEND_RESULT_SMS", "Exam", id, `sent=${sent}`, getClientIp(req))
   return NextResponse.json({ sent, failed })
 }

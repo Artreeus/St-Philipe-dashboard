@@ -1,6 +1,6 @@
-import { auth } from "@/auth"
 import { NextResponse } from "next/server"
 import { v2 as cloudinary } from "cloudinary"
+import { requireRole, ROLES } from "@/lib/authz"
 
 cloudinary.config({
   cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
@@ -9,8 +9,8 @@ cloudinary.config({
 })
 
 export async function POST(req: Request) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const access = await requireRole(ROLES.STUDENTS_WRITE)
+  if (access.error) return access.error
 
   const body = await req.json()
   const { paramsToSign } = body

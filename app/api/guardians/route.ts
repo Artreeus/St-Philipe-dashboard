@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
 const schema = z.object({
   name: z.string().min(1),
@@ -14,11 +14,9 @@ const schema = z.object({
 })
 
 export async function GET(req: Request) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.GUARDIANS)
+  if (access.error) return access.error
+  const { orgId } = access.ctx
 
   const { searchParams } = new URL(req.url)
   const phone = searchParams.get("phone")
@@ -38,17 +36,16 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.GUARDIANS)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const body = await req.json()
   const parsed = schema.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
   try {
     const guardian = await prisma.guardian.create({ data: { ...parsed.data, orgId } })
+    await logAction(userId, orgId, "CREATE", "Guardian", guardian.id, guardian.name, getClientIp(req))
     return NextResponse.json(guardian, { status: 201 })
   } catch {
     return NextResponse.json({ error: "Guardian with this phone already exists" }, { status: 409 })

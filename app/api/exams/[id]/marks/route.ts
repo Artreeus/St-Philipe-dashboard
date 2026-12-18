@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 import { recomputeRanks } from "@/lib/grading"
 
 type Params = { params: Promise<{ id: string }> }
 
 export async function GET(_req: NextRequest, { params }: Params) {
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.EXAMS_READ)
+  if (access.error) return access.error
+  const { orgId } = access.ctx
 
   const { id } = await params
   const marks = await prisma.mark.findMany({
@@ -29,8 +31,9 @@ export async function GET(_req: NextRequest, { params }: Params) {
 }
 
 export async function PUT(req: NextRequest, { params }: Params) {
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.EXAMS_WRITE)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const { id } = await params
   const exam = await prisma.exam.findUnique({ where: { id: Number(id), orgId } })
@@ -77,5 +80,6 @@ export async function PUT(req: NextRequest, { params }: Params) {
     await recomputeRanks(Number(id))
   }
 
+  await logAction(userId, orgId, "UPDATE_MARKS", "Exam", id, `${body.length} entries`, getClientIp(req))
   return NextResponse.json({ ok: true, reranked: exam.status === "PUBLISHED" })
 }

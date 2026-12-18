@@ -5,22 +5,22 @@ export async function generateReceiptNumber(): Promise<string> {
   const ym = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`
   const prefix = `SP-${ym}-`
 
-  const [lastPayment, lastFeePayment] = await Promise.all([
-    prisma.payment.findFirst({
+  const [payments, feePayments] = await Promise.all([
+    prisma.payment.findMany({
       where: { receiptNumber: { startsWith: prefix } },
-      orderBy: { receiptNumber: "desc" },
       select: { receiptNumber: true },
     }),
-    prisma.feePayment.findFirst({
+    prisma.feePayment.findMany({
       where: { receiptNumber: { startsWith: prefix } },
-      orderBy: { receiptNumber: "desc" },
       select: { receiptNumber: true },
     }),
   ])
 
-  const maxSeq = Math.max(
-    lastPayment ? parseInt(lastPayment.receiptNumber.slice(prefix.length), 10) : 0,
-    lastFeePayment ? parseInt(lastFeePayment.receiptNumber.slice(prefix.length), 10) : 0,
-  )
+  let maxSeq = 0
+  for (const row of [...payments, ...feePayments]) {
+    const seq = Number.parseInt(row.receiptNumber.slice(prefix.length), 10)
+    if (Number.isFinite(seq) && seq > maxSeq) maxSeq = seq
+  }
+
   return `${prefix}${String(maxSeq + 1).padStart(4, "0")}`
 }

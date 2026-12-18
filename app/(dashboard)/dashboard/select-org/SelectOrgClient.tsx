@@ -12,11 +12,24 @@ interface Org {
 
 export function SelectOrgClient({ orgs }: { orgs: Org[] }) {
   const [entering, setEntering] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   async function handleEnter(id: string) {
     setEntering(id)
-    await fetch(`/api/organizations/${id}/enter`, { method: "POST" })
-    window.location.href = "/dashboard"
+    setError(null)
+    try {
+      const res = await fetch(`/api/organizations/${id}/enter`, { method: "POST" })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        setError(data.error ?? "Unable to enter organization")
+        setEntering(null)
+        return
+      }
+      window.location.href = "/dashboard"
+    } catch {
+      setError("Network error. Please try again.")
+      setEntering(null)
+    }
   }
 
   return (
@@ -31,6 +44,11 @@ export function SelectOrgClient({ orgs }: { orgs: Org[] }) {
         </div>
 
         <div className="space-y-3">
+          {error && (
+            <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-center">
+              {error}
+            </p>
+          )}
           {orgs.map(org => (
             <div
               key={org.id}

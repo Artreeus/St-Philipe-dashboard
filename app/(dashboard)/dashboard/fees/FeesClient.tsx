@@ -126,7 +126,7 @@ export function FeesClient({ students, total, page, pages, paidMonths, year, tod
     const res = await fetch("/api/fee-payments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ studentId: selectedStudent.id, amount: Number(amount), method, months, paidAt }),
+      body: JSON.stringify({ studentId: selectedStudent.id, amount: Number(amount), method, months, year, paidAt }),
     })
     const data = await res.json()
     setSaving(false)
@@ -412,7 +412,7 @@ export function FeesClient({ students, total, page, pages, paidMonths, year, tod
 
             <div>
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                Payment For<span className="text-[#C8922A] ml-0.5">*</span>
+                Payment For ({year})<span className="text-[#C8922A] ml-0.5">*</span>
               </label>
               <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                 {MONTH_SHORT.map((m, i) => {

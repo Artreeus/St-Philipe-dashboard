@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.FINANCE)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const { id } = await params
   const { title, amount, category, month, year, date, notes } = await req.json()
@@ -27,17 +25,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     include: { createdBy: { select: { name: true } } },
   })
 
+  await logAction(userId, orgId, "UPDATE", "Expense", id, expense.title, getClientIp(req))
   return NextResponse.json(expense)
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.FINANCE)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const { id } = await params
   await prisma.expense.delete({ where: { id: Number(id), orgId } })
+  await logAction(userId, orgId, "DELETE", "Expense", id, undefined, getClientIp(req))
   return NextResponse.json({ ok: true })
 }

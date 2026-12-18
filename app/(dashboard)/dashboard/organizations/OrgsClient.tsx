@@ -32,8 +32,19 @@ export function OrgsClient({ orgs: initialOrgs, atLimit: initialAtLimit }: Props
 
   async function handleEnter(id: string) {
     setEntering(id)
-    await fetch(`/api/organizations/${id}/enter`, { method: "POST" })
-    window.location.href = "/dashboard"
+    try {
+      const res = await fetch(`/api/organizations/${id}/enter`, { method: "POST" })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        alert(data.error ?? "Unable to enter organization")
+        setEntering(null)
+        return
+      }
+      window.location.href = "/dashboard"
+    } catch {
+      alert("Network error. Please try again.")
+      setEntering(null)
+    }
   }
 
   function toSlug(name: string) {

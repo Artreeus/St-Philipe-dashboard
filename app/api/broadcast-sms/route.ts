@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { sendAndLog, renderTemplate } from "@/lib/mimsms"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
 export async function POST(req: NextRequest) {
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.SMS)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const body = await req.json()
   const { target, classId, batchId, message, templateId } = body
@@ -53,5 +55,6 @@ export async function POST(req: NextRequest) {
     sent++
   }
 
+  await logAction(userId, orgId, "BROADCAST_SMS", "SmsLog", undefined, `target=${target ?? "all"}, sent=${sent}`, getClientIp(req))
   return NextResponse.json({ sent, failed, total: students.length })
 }

@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { sendSms } from "@/lib/mimsms"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
 type Params = { params: Promise<{ logId: string }> }
 
-export async function POST(_req: NextRequest, { params }: Params) {
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+export async function POST(req: NextRequest, { params }: Params) {
+  const access = await requireOrgAccess(ROLES.SMS)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const { logId } = await params
   const log = await prisma.smsLog.findUnique({ where: { id: Number(logId), orgId } })
@@ -29,5 +31,6 @@ export async function POST(_req: NextRequest, { params }: Params) {
     },
   })
 
+  await logAction(userId, orgId, "RESEND_SMS", "SmsLog", logId, log.recipient, getClientIp(req))
   return NextResponse.json({ ok: true, success: result.success })
 }

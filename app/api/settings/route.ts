@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
 const DEFAULT_SETTINGS: Record<string, string> = {
   institute_name: "St. Philipe Academic",
@@ -12,8 +13,9 @@ const DEFAULT_SETTINGS: Record<string, string> = {
 }
 
 export async function GET() {
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.SUPER_ADMIN)
+  if (access.error) return access.error
+  const { orgId } = access.ctx
 
   const rows = await prisma.systemSetting.findMany({ where: { orgId } })
   const settings: Record<string, string> = { ...DEFAULT_SETTINGS }
@@ -22,8 +24,9 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.SUPER_ADMIN)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const body: Record<string, string> = await req.json()
   const ops = Object.entries(body).map(([key, value]) =>
@@ -34,5 +37,6 @@ export async function PUT(req: NextRequest) {
     })
   )
   await prisma.$transaction(ops)
+  await logAction(userId, orgId, "UPDATE", "SystemSetting", undefined, `Updated keys: ${Object.keys(body).join(", ")}`, getClientIp(req))
   return NextResponse.json({ ok: true })
 }

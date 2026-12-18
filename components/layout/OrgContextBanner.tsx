@@ -12,8 +12,16 @@ export function OrgContextBanner({ orgName, exitRedirect }: Props) {
 
   async function handleExit() {
     setExiting(true)
-    await fetch("/api/organizations/exit", { method: "POST" })
-    window.location.href = exitRedirect
+    try {
+      const res = await fetch("/api/organizations/exit", { method: "POST" })
+      if (!res.ok) {
+        setExiting(false)
+        return
+      }
+      window.location.href = exitRedirect
+    } catch {
+      setExiting(false)
+    }
   }
 
   return (

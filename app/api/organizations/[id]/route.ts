@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
+import { requireRole, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 import { z } from "zod"
 
 type Params = { params: Promise<{ id: string }> }
@@ -12,10 +13,8 @@ const updateSchema = z.object({
 })
 
 export async function GET(_req: NextRequest, { params }: Params) {
-  const session = await auth()
-  if (session?.user?.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-  }
+  const access = await requireRole(ROLES.SUPER_ADMIN)
+  if (access.error) return access.error
 
   const { id } = await params
   const org = await prisma.organization.findUnique({
@@ -27,10 +26,8 @@ export async function GET(_req: NextRequest, { params }: Params) {
 }
 
 export async function PUT(req: NextRequest, { params }: Params) {
-  const session = await auth()
-  if (session?.user?.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-  }
+  const access = await requireRole(ROLES.SUPER_ADMIN)
+  if (access.error) return access.error
 
   const { id } = await params
   const body = await req.json()
@@ -50,14 +47,13 @@ export async function PUT(req: NextRequest, { params }: Params) {
     where: { id },
     data: parsed.data,
   })
+  await logAction(access.userId, org.id, "UPDATE", "Organization", org.id, org.name, getClientIp(req))
   return NextResponse.json(org)
 }
 
 export async function DELETE(_req: NextRequest, { params }: Params) {
-  const session = await auth()
-  if (session?.user?.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-  }
+  const access = await requireRole(ROLES.SUPER_ADMIN)
+  if (access.error) return access.error
 
   const { id } = await params
   const counts = await prisma.organization.findUnique({

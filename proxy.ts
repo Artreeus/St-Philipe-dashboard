@@ -2,6 +2,12 @@ import { auth } from "@/auth"
 import { NextResponse } from "next/server"
 import type { RoleName } from "@prisma/client"
 
+const ROLE_PATTERNS: Array<{ pattern: RegExp; allowed: RoleName[] }> = [
+  { pattern: /^\/dashboard\/result\/[^/]+\/marks(\/|$)/, allowed: ["SUPER_ADMIN", "ADMIN", "TEACHER"] },
+  { pattern: /^\/dashboard\/exams\/(new|[^/]+\/edit)(\/|$)/, allowed: ["SUPER_ADMIN", "ADMIN", "TEACHER"] },
+  { pattern: /^\/dashboard\/students\/(new|[^/]+\/edit)(\/|$)/, allowed: ["SUPER_ADMIN", "ADMIN", "RECEPTIONIST"] },
+]
+
 const ROLE_ROUTES: Record<string, RoleName[]> = {
   "/dashboard/fees":       ["SUPER_ADMIN", "ADMIN", "ACCOUNTANT"],
   "/dashboard/settings":   ["SUPER_ADMIN"],
@@ -11,8 +17,9 @@ const ROLE_ROUTES: Record<string, RoleName[]> = {
   "/dashboard/sms":        ["SUPER_ADMIN", "ADMIN", "SMS_MANAGER"],
   "/dashboard/students":   ["SUPER_ADMIN", "ADMIN", "RECEPTIONIST", "READ_ONLY"],
   "/dashboard/classes":    ["SUPER_ADMIN", "ADMIN", "TEACHER", "READ_ONLY"],
+  "/dashboard/subjects":   ["SUPER_ADMIN", "ADMIN"],
   "/dashboard/exams":      ["SUPER_ADMIN", "ADMIN", "TEACHER", "READ_ONLY"],
-  "/dashboard/marks":      ["SUPER_ADMIN", "ADMIN", "TEACHER"],
+  "/dashboard/result":     ["SUPER_ADMIN", "ADMIN", "TEACHER", "READ_ONLY"],
   "/dashboard/guardians":  ["SUPER_ADMIN", "ADMIN", "RECEPTIONIST"],
   "/dashboard/expenses":   ["SUPER_ADMIN", "ADMIN", "ACCOUNTANT"],
 }
@@ -60,8 +67,16 @@ export default auth((req) => {
 
     // Role-based route access control for non-SUPER_ADMIN
     if (role !== "SUPER_ADMIN") {
+      for (const { pattern, allowed } of ROLE_PATTERNS) {
+        if (pattern.test(nextUrl.pathname) && !allowed.includes(role)) {
+          return NextResponse.redirect(new URL("/unauthorized", nextUrl))
+        }
+      }
       for (const [path, allowed] of Object.entries(ROLE_ROUTES)) {
-        if (nextUrl.pathname.startsWith(path) && !allowed.includes(role)) {
+        if (
+          (nextUrl.pathname === path || nextUrl.pathname.startsWith(`${path}/`)) &&
+          !allowed.includes(role)
+        ) {
           return NextResponse.redirect(new URL("/unauthorized", nextUrl))
         }
       }

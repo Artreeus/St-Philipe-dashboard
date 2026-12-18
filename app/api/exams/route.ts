@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
 export async function GET(req: NextRequest) {
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.EXAMS_READ)
+  if (access.error) return access.error
+  const { orgId } = access.ctx
 
   const { searchParams } = req.nextUrl
   const classId = searchParams.get("classId") ? Number(searchParams.get("classId")) : undefined
@@ -52,11 +53,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.EXAMS_WRITE)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const body = await req.json()
   const { title, type, classId, batchId, examDate, totalMarks } = body
@@ -99,7 +98,7 @@ export async function POST(req: NextRequest) {
         batchId: batchId ? Number(batchId) : null,
         examDate: examDateParsed,
         totalMarks: totalMarks ? Number(totalMarks) : 100,
-        createdById: session.user.id,
+        createdById: userId,
         marks: {
           create: students.map(s => ({ studentId: s.id })),
         },
@@ -111,6 +110,7 @@ export async function POST(req: NextRequest) {
       },
     })
 
+    await logAction(userId, orgId, "CREATE", "Exam", String(exam.id), exam.title, getClientIp(req))
     return NextResponse.json(exam, { status: 201 })
   } catch (err) {
     console.error("Failed to create exam:", err)

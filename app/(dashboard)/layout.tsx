@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
-import { cookies } from "next/headers"
 import { auth } from "@/auth"
+import { getOrgId } from "@/lib/org"
 import { prisma } from "@/lib/prisma"
 import { DashboardChrome } from "@/components/layout/DashboardChrome"
 import type { RoleName } from "@prisma/client"
@@ -18,8 +18,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   let exitRedirect = "/dashboard/organizations"
 
   if (role === "SUPER_ADMIN" || isMultiOrg) {
-    const cookieStore = await cookies()
-    const activeOrgId = cookieStore.get("active-org-id")?.value
+    const activeOrgId = await getOrgId(session)
     if (activeOrgId) {
       const org = await prisma.organization.findUnique({
         where: { id: activeOrgId },

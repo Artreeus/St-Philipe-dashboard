@@ -1,19 +1,17 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 import bcrypt from "bcryptjs"
 
 export async function GET(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.SUPER_ADMIN)
+  if (access.error) return access.error
+  const { orgId } = access.ctx
 
   // ?mode=available → return all users NOT already in this org (for assign-to-org modal)
   const mode = req.nextUrl.searchParams.get("mode")
-  if (mode === "available" && session.user.role === "SUPER_ADMIN") {
+  if (mode === "available") {
     const users = await prisma.user.findMany({
       where: {
         role: { name: { not: "SUPER_ADMIN" } },
@@ -60,11 +58,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.SUPER_ADMIN)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const body = await req.json()
   const { name, email, password, roleId, phone } = body
@@ -81,5 +77,6 @@ export async function POST(req: NextRequest) {
     include: { role: { select: { id: true, name: true } } },
   })
 
+  await logAction(userId, orgId, "CREATE", "User", user.id, `${user.email} (${user.role.name})`, getClientIp(req))
   return NextResponse.json({ ...user, password: undefined, isExtra: false }, { status: 201 })
 }

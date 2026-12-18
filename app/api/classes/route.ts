@@ -1,17 +1,15 @@
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
 const schema = z.object({ name: z.string().min(1), order: z.number().optional() })
 
 export async function GET() {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.ALL)
+  if (access.error) return access.error
+  const { orgId } = access.ctx
 
   const classes = await prisma.class.findMany({
     where: { orgId },
@@ -24,11 +22,9 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.ADMIN)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const body = await req.json()
   const parsed = schema.safeParse(body)
@@ -36,6 +32,7 @@ export async function POST(req: Request) {
 
   try {
     const cls = await prisma.class.create({ data: { ...parsed.data, orgId } })
+    await logAction(userId, orgId, "CREATE", "Class", String(cls.id), cls.name, getClientIp(req))
     return NextResponse.json(cls, { status: 201 })
   } catch {
     return NextResponse.json({ error: "Class name already exists" }, { status: 409 })

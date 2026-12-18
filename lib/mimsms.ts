@@ -35,7 +35,11 @@ export async function sendSms(to: string[], message: string): Promise<SmsResult>
     }
     return { success: false, error: data.message ?? "Unknown error from MiMSMS" }
   } catch (err) {
-    return { success: false, error: String(err) }
+    const raw = err instanceof Error ? err.message : "SMS request failed"
+    const sanitized = raw
+      .replaceAll(API_KEY, "[REDACTED]")
+      .replaceAll(API_SECRET, "[REDACTED]")
+    return { success: false, error: sanitized }
   }
 }
 

@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 import { sendExamTeacherReminder } from "@/lib/examReminder"
 
 type Params = { params: Promise<{ id: string }> }
 
-export async function POST(_req: NextRequest, { params }: Params) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+export async function POST(req: NextRequest, { params }: Params) {
+  const access = await requireOrgAccess(ROLES.SMS)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const { id } = await params
   const examId = Number(id)
@@ -23,5 +21,6 @@ export async function POST(_req: NextRequest, { params }: Params) {
   const outcome = await sendExamTeacherReminder(examId)
   if (!outcome.ok) return NextResponse.json({ error: outcome.reason }, { status: 400 })
 
+  await logAction(userId, orgId, "SEND_REMINDER_SMS", "Exam", id, `${outcome.recipients?.length ?? 0} recipients`, getClientIp(req))
   return NextResponse.json({ ok: true, recipients: outcome.recipients })
 }

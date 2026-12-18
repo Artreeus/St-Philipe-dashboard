@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
+import { requireRole, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 import { z } from "zod"
 
 const createSchema = z.object({
@@ -9,10 +10,8 @@ const createSchema = z.object({
 })
 
 export async function GET() {
-  const session = await auth()
-  if (session?.user?.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-  }
+  const access = await requireRole(ROLES.SUPER_ADMIN)
+  if (access.error) return access.error
 
   const orgs = await prisma.organization.findMany({
     include: { _count: { select: { users: true, students: true } } },
@@ -22,10 +21,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await auth()
-  if (session?.user?.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-  }
+  const access = await requireRole(ROLES.SUPER_ADMIN)
+  if (access.error) return access.error
 
   const count = await prisma.organization.count()
   if (count >= 3) {
@@ -52,5 +49,6 @@ export async function POST(req: NextRequest) {
   const org = await prisma.organization.create({
     data: { name, slug, isActive: true },
   })
+  await logAction(access.userId, org.id, "CREATE", "Organization", org.id, org.name, getClientIp(req))
   return NextResponse.json(org, { status: 201 })
 }

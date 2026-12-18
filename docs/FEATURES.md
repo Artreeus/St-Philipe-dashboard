@@ -1,228 +1,145 @@
 # St. Philipe Academic — Feature List
 
-Complete list of features built into the coaching centre management system.
+Current features implemented in the coaching centre management system.
 
 ---
 
-## 1. Authentication & Access Control
+## 1. Authentication, Multi-Org & Access Control
 
 | Feature | Detail |
-|---------|--------|
-| Credential-based login | Email + password via NextAuth v5 |
-| JWT sessions | Stateless sessions, no DB round-trip per request |
-| 7 user roles | SUPER_ADMIN, ADMIN, TEACHER, ACCOUNTANT, RECEPTIONIST, SMS_MANAGER, READ_ONLY |
-| Route-level RBAC | `proxy.ts` blocks routes per role before the page loads |
+|---|---|
+| Credential-based login | Email + password via NextAuth v5 (beta) |
+| JWT sessions | Stateless JWT carrying `id`, `role`, `orgId`, and `isMultiOrg` |
+| 7 user roles | `SUPER_ADMIN`, `ADMIN`, `TEACHER`, `ACCOUNTANT`, `RECEPTIONIST`, `SMS_MANAGER`, `READ_ONLY` |
+| Route-level RBAC | `proxy.ts` gates dashboard routes and write subroutes per role |
+| API-level RBAC | `lib/authz.ts` enforces role + verified org context on API route handlers |
 | Per-role sidebar | Navigation items shown/hidden based on logged-in role |
-| Session-aware landing page | Authenticated users are redirected to `/dashboard` automatically |
+| Multi-org switching | `SUPER_ADMIN` and multi-org staff (`UserOrganization`) enter/exit orgs via verified `httpOnly` `active-org-id` cookie |
+| Session-aware landing page | Authenticated users are redirected from `/` to `/dashboard` |
 
 ---
 
 ## 2. Dashboard & Analytics
 
 | Feature | Detail |
-|---------|--------|
-| Summary stat cards | Total students, active students, this-month collections, pending dues |
-| Monthly admissions bar chart | Last 6 months of new admissions (recharts) |
-| Fee collection pie chart | Collected vs. outstanding this month |
-| Students by class bar chart | Headcount per class |
-| Role-gated charts | Charts visible to SUPER_ADMIN and ADMIN only |
+|---|---|
+| Role-specific stat cards | `SUPER_ADMIN`/`ADMIN`: active/total students, SMS sent this month, expenses, salary expenses, exam sheets, total earning; tailored subsets for `TEACHER`, `ACCOUNTANT`, and `RECEPTIONIST` |
+| Monthly admissions chart | Last 6 months of new admissions (Recharts) |
+| Students by class & batch | Breakdown of enrolled students by class and batch |
+| Role-gated charts | Charts visible to `SUPER_ADMIN` and `ADMIN` only |
 
 ---
 
 ## 3. Student Management
 
 | Feature | Detail |
-|---------|--------|
-| Student list | Paginated table (25/page) with search by name/ID/phone |
-| Filter by class & batch | Dropdown filters update URL params, no full reload |
-| Filter by status | Active / Inactive toggle |
-| Add student | Form with name, phone, class, batch, roll, guardian, admission date, notes |
-| Student ID auto-generation | Format `SP-YYYY-NNNN` based on year + sequence |
+|---|---|
+| Student list | Paginated table (20/page) with search by name, ID, or phone |
+| Filter by class, batch & status | URL-synced filters including active/archived student tabs |
+| Add & edit student | Name, phone, photo, religion, class, batch, roll, admission date, notes, and Father/Mother guardian records |
+| Student ID auto-generation | Format `SP-YYYY-NNN` allocated from max existing sequence per org/year (with conflict retry) |
 | Photo upload | Cloudinary signed upload via `CldUploadWidget` |
-| Edit student | Update all fields except student ID |
-| Toggle active/inactive | Soft-deactivate without deleting records |
-| Student detail page | Full profile: guardian info, fee summary, exam history |
+| Archive / restore | Soft-toggle `isActive` via `PATCH /api/students/[id]/toggle` |
+| Permanent delete | Deletes student and nulls `SmsLog.studentId` references (`SUPER_ADMIN`/`ADMIN` only) |
+| Student detail page | Full profile with guardian links |
 
 ---
 
 ## 4. Guardian Management
 
 | Feature | Detail |
-|---------|--------|
-| Guardian list | Paginated with search by name or phone |
-| Auto-created with students | Guardian record created inline when adding a student |
-| Student link-outs | Each guardian card lists all linked students with class |
-| Guardian detail | Name, phone, alternate phone, relation, address |
+|---|---|
+| Guardian directory | Searchable list linked to students via `StudentGuardian` (`FATHER`, `MOTHER`, `OTHER`) |
+| Auto-upserted with students | Upserted by `(phone, orgId)` when creating or editing a student |
+| Guardian details | Name, phone, WhatsApp, email, relation, profession, alternate phone, address |
 
 ---
 
 ## 5. Class & Academic Structure
 
 | Feature | Detail |
-|---------|--------|
-| Class management | Create classes with display order |
-| Batch management | Multiple batches per class (Morning/Evening), days, time, room, capacity |
+|---|---|
+| Class management | Create, edit, and delete empty classes with display order |
+| Batch management | Multiple batches per class (room, days, start/end time, capacity, active status) |
 | Teacher assignment | Assign a teacher user to each batch |
-| Subject management | Add subjects per class; displayed on class detail page |
-| Classes list page | Shows all batches and subjects per class in expandable cards |
+| Subject management | Create and delete subjects per class (`/dashboard/subjects`, linked from Settings) |
 
 ---
 
-## 6. Examination System
+## 6. Examinations & Results
 
 | Feature | Detail |
-|---------|--------|
-| Create exam | Title, type, class, batch (optional), date, total marks, pass marks |
-| 5 exam types | WEEKLY, MONTHLY, MODEL_TEST, SUBJECT_TEST, FINAL |
-| 3 exam statuses | DRAFT → PUBLISHED → ARCHIVED (one-way transitions) |
-| Edit exam | Allowed only while DRAFT |
-| Delete exam | Allowed only while DRAFT |
-| Publish exam | Calculates grades and ranks; locks editing |
-| Archive exam | Marks exam as read-only historical record |
-| Exam filters | Filter by class, batch, type, and status |
-| Mark entry | Table-based mark entry per student with absent/retake toggles |
-| Grade calculation | Auto-assigned: A+ (≥80%), A (≥70%), A− (≥60%), B (≥50%), C (≥40%), D (≥33%), F (<33%) |
-| Rank calculation | Sorted by marks on publish, assigned 1-N |
-| Result sheet | Formatted result view with grade, rank, pass/fail per student |
+|---|---|
+| Create exam | Title, type, class, optional batch, exam date, total marks; auto-creates blank mark rows for active students |
+| 5 exam types | `WEEKLY`, `MONTHLY`, `MODEL_TEST`, `SUBJECT_TEST`, `FINAL` |
+| 3 exam statuses | `DRAFT`, `PUBLISHED`, `ARCHIVED` |
+| Edit & delete exam | Edit metadata while `DRAFT`; delete supported via API |
+| Mark entry | Table-based entry per student with absent, retake, and remarks fields (also editable while `PUBLISHED` at `/dashboard/result/[id]/marks`) |
+| Publish & rank | Computes standard competition ranks (`1, 1, 3, ...`) for scored students and sets status to `PUBLISHED`; re-ranks when published marks are updated |
+| Archive exam | Marks a `PUBLISHED` exam read-only (`SUPER_ADMIN`/`ADMIN` only) |
+| Result sheet & export | Formatted view with CSV and PDF export (including exam type and date header) |
+| Exam reminder SMS | Daily cron (`/api/cron/exam-reminders`) and manual trigger (`/api/exams/[id]/remind`) notify org admins, unscoped `SUPER_ADMIN`s, and the batch teacher |
 
 ---
 
-## 7. Fee Management
+## 7. Fees & Payments
 
 | Feature | Detail |
-|---------|--------|
-| Fee categories | Create categories: name, amount, recurring/one-time, description |
-| Assign fees to student | Assign monthly recurring or one-time fees per student |
-| Bulk fee assignment | Assign a fee month-range to an entire class or batch |
-| Fee statuses | PENDING, PARTIAL, PAID, OVERDUE, WAIVED |
-| Student fee ledger | Per-student view of all fees across months with status |
-| Discount support | Apply % or fixed discount to individual fee records |
-| Waiver with reason | Mark a fee as waived with a reason note |
+|---|---|
+| Monthly payment matrix | Per-student 12-month status grid (`paid` / `due` / `upcoming`) filterable by class, batch, and year |
+| Record payment | Ad-hoc `FeePayment` entry with student search, date, billing year, amount, selected months, and method (`CASH`, `BKASH`, `NAGAD`, `BANK_TRANSFER`) |
+| Receipt numbering | Auto-generated `SP-YYYYMM-NNNN` across `Payment` and `FeePayment` (with conflict retry) |
+| Invoice & text receipt | Copyable summary text and downloadable landscape A5 PDF invoice |
+| Legacy data retention | Historical `FeeCategory`, `StudentFee`, and `Payment` rows remain read-only and are included in monthly earnings totals |
 
 ---
 
-## 8. Payment Collection
+## 8. Expenses
 
 | Feature | Detail |
-|---------|--------|
-| Record payment | Amount, method, collected-by, date |
-| 4 payment methods | CASH, BANK_TRANSFER, MOBILE_BANKING, CHEQUE |
-| Receipt number | Auto-generated format `SP-YYYYMM-NNNN` |
-| Payment history | Full log with receipt number, method, collector, date |
-| Receipt detail page | Printable single-payment receipt view |
-| Print receipt | Browser print button on receipt detail page |
+|---|---|
+| Expense tracking | Create, edit, and delete expenses with title, amount, category, month, year, date, and notes |
+| Filtering & dashboard tie-in | Filter by month/year; categories containing "Salary" feed the dashboard Salary Statement card |
 
 ---
 
-## 9. Dues & Overdue Tracking
+## 9. SMS & Notices
 
 | Feature | Detail |
-|---------|--------|
-| Dues list | All students with PENDING or OVERDUE fees |
-| Filter by class, batch, month, year | Narrow down who owes what |
-| Total due per student | Sum of all unpaid fees shown in one column |
-| Select & bulk SMS | Checkbox-select multiple students, send due-reminder SMS in one click |
-| Individual SMS | Send reminder to a single student's guardian |
-| Sent indicator | Row shows "✓ Sent" after SMS dispatched in this session |
+|---|---|
+| SMS provider | MiMSMS integration (`MIMSMS_API_KEY` + `MIMSMS_API_SECRET`) |
+| SMS log viewer | Paginated history filterable by status and exam, with one-click resend |
+| SMS templates | Create, edit, and delete templates with `{variable}` placeholders (seeded defaults: `exam_result`, `due_reminder`, `admission_confirm`, `exam_reminder`, `exam_teacher_reminder`) |
+| Exam result SMS | Send result SMS to guardians of a `PUBLISHED` exam |
+| Enrollment SMS | API endpoint (`POST /api/students/[id]/enroll-sms`) for admission confirmation |
+| Broadcast notices | Send custom messages to all active students, a class, or a batch (`/dashboard/notices`) |
 
 ---
 
-## 10. SMS System
+## 10. Reports
 
 | Feature | Detail |
-|---------|--------|
-| SMS provider | MiMSMS integration (API key + secret via env vars) |
-| SMS log viewer | Full history: recipient, message, status, date, linked student/exam |
-| Status types | QUEUED, SENT, DELIVERED, FAILED |
-| Filter by status | Dropdown filter on log page |
-| Resend | One-click resend for FAILED or QUEUED messages |
-| SMS templates | Create/edit named templates with `{variable}` placeholders |
-| 4 built-in templates | exam_result, due_reminder, admission_confirm, exam_reminder |
-| Exam result SMS | Send result SMS to all guardians from exam result page |
-| Due reminder SMS | Triggered from Dues page individually or in bulk |
-| Broadcast SMS | Send a custom message to a class, batch, or all students (Notices page) |
+|---|---|
+| Student report | Filter by class, batch, status, and admission date range |
+| Exam report | Published/archived exam stats: pass rate (≥33%), average marks, and letter-grade distribution (`A+`–`F`) |
+| SMS report | Status counts (`QUEUED`, `SENT`, `DELIVERED`, `FAILED`) over a date range |
 
 ---
 
-## 11. Staff Management *(SUPER_ADMIN only)*
+## 11. Staff, Organizations & Settings *(SUPER_ADMIN)*
 
 | Feature | Detail |
-|---------|--------|
-| Staff list | All users with role, status, last login |
-| Create staff | Name, email, password, role assignment |
-| Edit staff | Update name, email, role |
-| Toggle active | Deactivate a user without deleting |
-| Reset password | Admin can set a new password for any user |
+|---|---|
+| Staff management | Create, edit, activate/deactivate, reset password, and assign/remove existing users across orgs |
+| Organizations | Create, edit, delete (when empty), and enter/exit organisations |
+| System settings | Configure `institute_name`, `institute_address`, `institute_phone`, `institute_email`, `sms_sender_name`, and `receipt_footer` |
 
 ---
 
-## 12. Reports
+## 12. Audit & Security
 
 | Feature | Detail |
-|---------|--------|
-| Student report | Counts by class, active vs. inactive breakdown |
-| Fee report | Total assigned, total collected, total outstanding this month/year |
-| Exam report | Exams by status, average pass rate, top/bottom performers |
-| SMS report | Sent count, delivery rate, failure count |
-| Export-ready layout | Clean tabular format suitable for screenshot/print |
-
----
-
-## 13. Settings *(SUPER_ADMIN only)*
-
-| Feature | Detail |
-|---------|--------|
-| Institute name & address | Shown on receipts and SMS footer |
-| Institute phone & email | Contact info stored in system |
-| Academic year | Used as default for fee and exam filtering |
-| Receipt prefix | Prefix in receipt number (default: `SP`) |
-| SMS sender ID | Alphanumeric sender ID for outgoing SMS |
-| Late fee per day | BDT amount added per overdue day |
-| Max discount % | Cap on discount that can be applied to a fee |
-| Working days | Comma-separated list for calendar display |
-
----
-
-## 14. Notices (Broadcast SMS)
-
-| Feature | Detail |
-|---------|--------|
-| Custom message | Free-text compose box |
-| Target audience | All students, or filter by class + batch |
-| Preview recipient count | Shows how many guardians will receive before sending |
-| Send confirmation | Requires explicit confirm before dispatch |
-
----
-
-## 15. Audit & Security
-
-| Feature | Detail |
-|---------|--------|
-| Audit log | Every write action recorded: user, action, entity, timestamp, IP |
-| Audit log viewer | Paginated log accessible to SUPER_ADMIN |
-| Server-side Cloudinary signing | `CLOUDINARY_API_SECRET` never exposed to client |
-| Password hashing | bcryptjs with 12 salt rounds |
-| Env-var secrets | All credentials in `.env.local`, excluded from git |
-
----
-
-## Summary Count
-
-| Category | Feature Count |
-|----------|--------------|
-| Auth & Access | 6 |
-| Dashboard | 5 |
-| Students | 9 |
-| Guardians | 4 |
-| Classes & Structure | 5 |
-| Examinations | 12 |
-| Fees | 7 |
-| Payments | 6 |
-| Dues & Overdue | 6 |
-| SMS System | 11 |
-| Staff Management | 5 |
-| Reports | 4 |
-| Settings | 8 |
-| Notices | 4 |
-| Audit & Security | 5 |
-| **Total** | **97** |
+|---|---|
+| Audit log | Write API endpoints record user, org, action, entity, detail, and client IP via `lib/audit.ts` (queried at `GET /api/audit-logs`, `SUPER_ADMIN` only) |
+| Server-side Cloudinary signing | `CLOUDINARY_API_SECRET` stays on the server; signing restricted to `SUPER_ADMIN`, `ADMIN`, and `RECEPTIONIST` |
+| Password hashing | `bcryptjs` with 12 salt rounds |

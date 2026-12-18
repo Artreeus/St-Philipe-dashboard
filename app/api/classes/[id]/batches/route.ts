@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 
 const schema = z.object({
   name: z.string().min(1),
@@ -15,11 +15,9 @@ const schema = z.object({
 })
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.ALL)
+  if (access.error) return access.error
+  const { orgId } = access.ctx
 
   const { id } = await params
   const batches = await prisma.batch.findMany({
@@ -34,11 +32,9 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+  const access = await requireOrgAccess(ROLES.ADMIN)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const { id } = await params
   const body = await req.json()
@@ -46,6 +42,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
   try {
     const batch = await prisma.batch.create({ data: { ...parsed.data, classId: Number(id), orgId } })
+    await logAction(userId, orgId, "CREATE", "Batch", String(batch.id), batch.name, getClientIp(req))
     return NextResponse.json(batch, { status: 201 })
   } catch {
     return NextResponse.json({ error: "Batch name already exists in this class" }, { status: 409 })

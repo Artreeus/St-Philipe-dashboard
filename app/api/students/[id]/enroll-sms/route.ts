@@ -1,18 +1,16 @@
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
 import { NextResponse } from "next/server"
-import { getOrgId } from "@/lib/org"
+import { requireOrgAccess, getClientIp, ROLES } from "@/lib/authz"
+import { logAction } from "@/lib/audit"
 import { sendSms, renderTemplate } from "@/lib/mimsms"
 
 const DEFAULT_BODY =
   "Dear {guardian_name}, {student_name} has been successfully admitted to {class_name}. Student ID: {student_id}. Welcome to St. Philipe Academic!"
 
-export async function POST(_: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const orgId = await getOrgId()
-  if (!orgId) return NextResponse.json({ error: "No organization context" }, { status: 403 })
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const access = await requireOrgAccess(ROLES.SMS)
+  if (access.error) return access.error
+  const { userId, orgId } = access.ctx
 
   const { id } = await params
   const student = await prisma.student.findUnique({
@@ -65,6 +63,7 @@ export async function POST(_: Request, { params }: { params: Promise<{ id: strin
 
   const sentAt = new Date()
   await prisma.student.update({ where: { id: student.id, orgId }, data: { enrollmentSmsAt: sentAt } })
+  await logAction(userId, orgId, "SEND_ENROLL_SMS", "Student", student.id, recipient, getClientIp(req))
 
   return NextResponse.json({ sent: true, sentAt, recipient })
 }
