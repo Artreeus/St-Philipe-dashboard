@@ -69,10 +69,32 @@ export function PublicExamResultClient({ data }: { data: PublicExamResultData })
 
     autoTable(doc, {
       startY: 34,
+      theme: "grid",
       head,
       body,
-      headStyles: { fillColor: [26, 46, 107], textColor: [255, 255, 255] },
-      styles: { fontSize: 9 },
+      tableLineColor: [71, 85, 105],
+      tableLineWidth: 0.35,
+      headStyles: {
+        fillColor: [26, 46, 107],
+        textColor: [255, 255, 255],
+        halign: "center",
+        valign: "middle",
+        lineColor: [51, 65, 85],
+        lineWidth: 0.25,
+      },
+      styles: {
+        fontSize: 9,
+        cellPadding: 2.4,
+        halign: "center",
+        valign: "middle",
+        lineColor: [148, 163, 184],
+        lineWidth: 0.25,
+      },
+      columnStyles: {
+        0: { cellWidth: 16 },
+        1: { halign: "left" },
+        [hasAnyRoll ? 5 : 4]: { halign: "left" },
+      },
       didParseCell(hook) {
         if (hook.section !== "body") return
         const row = scoredMarks[hook.row.index]

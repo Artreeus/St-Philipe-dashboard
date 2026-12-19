@@ -146,19 +146,45 @@ export function ResultClient({
       : ""
     doc.text(`Type: ${examType}  |  Date: ${examDate}  |  Total Marks: ${totalMarks}${avgLabel}`, 34, 29.5)
 
+    const hasAnyRoll = scoredMarks.some(m => Boolean(m.student.roll?.trim()))
+    const head = hasAnyRoll
+      ? [["Rank", "Student", "Roll", "Marks", "%", "Remarks"]]
+      : [["Rank", "Student", "Marks", "%", "Remarks"]]
+    const body = scoredMarks.map(m => {
+      const pct = totalMarks > 0 ? `${((m.obtainedMarks! / totalMarks) * 100).toFixed(1)}%` : "—"
+      return hasAnyRoll
+        ? [m.rank ? formatOrdinal(m.rank) : "—", m.student.name, m.student.roll?.trim() || "—", `${m.obtainedMarks} / ${totalMarks}`, pct, m.remarks ?? "—"]
+        : [m.rank ? formatOrdinal(m.rank) : "—", m.student.name, `${m.obtainedMarks} / ${totalMarks}`, pct, m.remarks ?? "—"]
+    })
+
     autoTable(doc, {
       startY: 36,
-      head: [["Rank", "Student", "Roll", "Marks", "%", "Remarks"]],
-      body: scoredMarks.map(m => [
-        m.rank ? formatOrdinal(m.rank) : "—",
-        m.student.name,
-        m.student.roll ?? "—",
-        `${m.obtainedMarks} / ${totalMarks}`,
-        totalMarks > 0 ? `${((m.obtainedMarks! / totalMarks) * 100).toFixed(1)}%` : "—",
-        m.remarks ?? "—",
-      ]),
-      headStyles: { fillColor: [26, 46, 107], textColor: [255, 255, 255] },
-      styles: { fontSize: 9 },
+      theme: "grid",
+      head,
+      body,
+      tableLineColor: [71, 85, 105],
+      tableLineWidth: 0.35,
+      headStyles: {
+        fillColor: [26, 46, 107],
+        textColor: [255, 255, 255],
+        halign: "center",
+        valign: "middle",
+        lineColor: [51, 65, 85],
+        lineWidth: 0.25,
+      },
+      styles: {
+        fontSize: 9,
+        cellPadding: 2.4,
+        halign: "center",
+        valign: "middle",
+        lineColor: [148, 163, 184],
+        lineWidth: 0.25,
+      },
+      columnStyles: {
+        0: { cellWidth: 16 },
+        1: { halign: "left" },
+        [hasAnyRoll ? 5 : 4]: { halign: "left" },
+      },
       didParseCell(data) {
         if (data.section !== "body") return
         const row = scoredMarks[data.row.index]

@@ -1,10 +1,10 @@
 "use client"
-import { useMemo, useState, useTransition } from "react"
+import { useMemo, useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import jsPDF from "jspdf"
 import autoTable from "jspdf-autotable"
-import { Award, Check, Download, FileText, Printer, SlidersHorizontal } from "lucide-react"
+import { Award, Check, Download, FileText, Pencil, Printer, RotateCcw, SlidersHorizontal, X } from "lucide-react"
 import { Button } from "@/components/ui/Button"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { CopyResultLinkButton } from "@/components/results/CopyResultLinkButton"
@@ -63,11 +63,6 @@ interface Props {
   marks: AvgMark[]
 }
 
-function shortExamLabel(title: string): string {
-  const trimmed = title.trim()
-  return trimmed.length > 26 ? `${trimmed.slice(0, 24)}…` : trimmed
-}
-
 export function AverageResultClient({
   instituteName,
   classes,
@@ -82,6 +77,12 @@ export function AverageResultClient({
   const [typeFilter, setTypeFilter] = useState<string>("ALL")
   const [excludedIds, setExcludedIds] = useState<Set<number>>(() => new Set())
   const [includeAbsentAsZero, setIncludeAbsentAsZero] = useState(false)
+
+  // Session/export-only label overrides (never mutates the database)
+  const [editingLabels, setEditingLabels] = useState(false)
+  const [customTitle, setCustomTitle] = useState("")
+  const [customLabels, setCustomLabels] = useState<Record<number, string>>({})
+  const labelInputRefs = useRef<Record<number, HTMLInputElement | null>>({})
 
   const selectedClass = classes.find(c => c.id === selectedClassId) ?? null
   const selectedBatch = selectedClass?.batches.find(b => b.id === selectedBatchId) ?? null
@@ -161,11 +162,48 @@ export function AverageResultClient({
       })
   }, [students, activeExams, markMap, includeAbsentAsZero])
 
+  const hasAnyRoll = useMemo(() => rows.some(r => Boolean(r.student.roll?.trim())), [rows])
   const rankedRows = useMemo(() => rows.filter(r => r.pct !== null), [rows])
   const classAvgPct = rankedRows.length > 0
     ? rankedRows.reduce((sum, r) => sum + (r.pct ?? 0), 0) / rankedRows.length
     : null
   const highestPct = rankedRows.length > 0 ? Math.max(...rankedRows.map(r => r.pct ?? 0)) : null
+
+  const scopeTitle = selectedClass
+    ? `${selectedClass.name}${selectedBatch ? ` — ${selectedBatch.name}` : ""}`
+    : "Average Results"
+  const defaultReportTitle = `Combined & Average Result — ${scopeTitle}`
+  const reportTitle = customTitle.trim() || defaultReportTitle
+
+  function getExamLabel(exam: AvgExam): string {
+    const override = customLabels[exam.id]
+    return override !== undefined && override.trim() !== "" ? override.trim() : exam.title.trim()
+  }
+
+  const customLabelCount = useMemo(() => {
+    let count = customTitle.trim() ? 1 : 0
+    for (const e of activeExams) {
+      const ov = customLabels[e.id]
+      if (ov !== undefined && ov.trim() !== "" && ov.trim() !== e.title.trim()) count++
+    }
+    return count
+  }, [customTitle, customLabels, activeExams])
+
+  function openEditLabelFor(examId?: number) {
+    setEditingLabels(true)
+    if (examId !== undefined) {
+      setTimeout(() => {
+        const input = labelInputRefs.current[examId]
+        input?.focus()
+        input?.select()
+      }, 30)
+    }
+  }
+
+  function resetLabels() {
+    setCustomTitle("")
+    setCustomLabels({})
+  }
 
   function navigateScope(nextClassId: string, nextBatchId: string) {
     const params = new URLSearchParams()
@@ -199,17 +237,13 @@ export function AverageResultClient({
     })
   }
 
-  const scopeTitle = selectedClass
-    ? `${selectedClass.name}${selectedBatch ? ` — ${selectedBatch.name}` : ""}`
-    : "Average Results"
-
   function exportCsv() {
     const header = [
       "Rank",
       "Student",
       "Student ID",
-      "Roll",
-      ...activeExams.map(e => `${e.title} (${e.totalMarks})`),
+      ...(hasAnyRoll ? ["Roll"] : []),
+      ...activeExams.map(e => `${getExamLabel(e)} (${e.totalMarks})`),
       "Exams",
       "Total Obtained",
       "Total Possible",
@@ -221,7 +255,7 @@ export function AverageResultClient({
       r.rank ? formatOrdinal(r.rank) : "",
       r.student.name,
       r.student.studentId,
-      r.student.roll ?? "",
+      ...(hasAnyRoll ? [r.student.roll ?? ""] : []),
       ...activeExams.map(e => {
         const m = markMap.get(`${e.id}:${r.student.id}`)
         if (!m) return ""
@@ -240,7 +274,7 @@ export function AverageResultClient({
     const url = URL.createObjectURL(blob)
     const a = document.createElement("a")
     a.href = url
-    a.download = `Average-Result-${scopeTitle.replace(/[^a-z0-9]+/gi, "-")}.csv`
+    a.download = `${reportTitle.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}.csv`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -249,7 +283,7 @@ export function AverageResultClient({
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
     try {
       const logo = await loadImageAsDataUrl("/St-philipes-main-logo.png")
-      doc.addImage(logo, "PNG", 14, 8, 15, 13)
+      doc.addImage(logo, "PNG", 12, 8, 15, 13)
     } catch {
       // optional
     }
@@ -257,11 +291,11 @@ export function AverageResultClient({
     doc.setFont("helvetica", "bold")
     doc.setFontSize(13)
     doc.setTextColor(26, 46, 107)
-    doc.text(instituteName, 33, 14)
+    doc.text(instituteName, 31, 13.5)
 
     doc.setFontSize(12)
     doc.setTextColor(0)
-    doc.text(`Combined & Average Result — ${scopeTitle}`, 33, 20)
+    doc.text(reportTitle, 31, 19.5)
 
     doc.setFont("helvetica", "normal")
     doc.setFontSize(8.5)
@@ -270,15 +304,15 @@ export function AverageResultClient({
       `Exams: ${activeExams.length}  |  Ranked: ${rankedRows.length}/${rows.length}` +
         (classAvgPct !== null ? `  |  Class Avg: ${classAvgPct.toFixed(1)}%` : "") +
         `  |  Generated: ${formatShortDate(new Date())}`,
-      33,
-      25.5
+      31,
+      25
     )
 
     const head = [[
       "Rank",
       "Student",
-      "Roll",
-      ...activeExams.map(e => `${shortExamLabel(e.title)}\n(${e.totalMarks})`),
+      ...(hasAnyRoll ? ["Roll"] : []),
+      ...activeExams.map(e => `${getExamLabel(e)}\n(${e.totalMarks})`),
       "Total",
       "Avg",
       "%",
@@ -288,7 +322,7 @@ export function AverageResultClient({
     const body = rows.map(r => [
       r.rank ? formatOrdinal(r.rank) : "—",
       r.student.name,
-      r.student.roll ?? "—",
+      ...(hasAnyRoll ? [r.student.roll?.trim() || "—"] : []),
       ...activeExams.map(e => {
         const m = markMap.get(`${e.id}:${r.student.id}`)
         if (!m) return "—"
@@ -304,13 +338,34 @@ export function AverageResultClient({
     const fontSize = activeExams.length > 8 ? 6.5 : activeExams.length > 5 ? 7.5 : 8.5
 
     autoTable(doc, {
-      startY: 31,
+      startY: 30,
+      margin: { left: 10, right: 10, bottom: 12 },
+      theme: "grid",
       head,
       body,
-      headStyles: { fillColor: [26, 46, 107], textColor: [255, 255, 255], fontSize: Math.max(6, fontSize - 0.5), halign: "center" },
-      styles: { fontSize, cellPadding: 1.8, halign: "center" },
+      tableLineColor: [71, 85, 105],
+      tableLineWidth: 0.35,
+      headStyles: {
+        fillColor: [26, 46, 107],
+        textColor: [255, 255, 255],
+        fontSize: Math.max(6.5, fontSize - 0.5),
+        halign: "center",
+        valign: "middle",
+        lineColor: [51, 65, 85],
+        lineWidth: 0.25,
+      },
+      styles: {
+        fontSize,
+        cellPadding: 2,
+        halign: "center",
+        valign: "middle",
+        lineColor: [148, 163, 184],
+        lineWidth: 0.25,
+        overflow: "linebreak",
+      },
       columnStyles: {
-        1: { halign: "left" },
+        0: { cellWidth: 13 },
+        1: { halign: "left", cellWidth: 40 },
       },
       didParseCell(hook) {
         if (hook.section !== "body") return
@@ -325,7 +380,8 @@ export function AverageResultClient({
       },
     })
 
-    doc.save(`Average-Result-${scopeTitle.replace(/[^a-z0-9]+/gi, "-")}.pdf`)
+    const safeFile = reportTitle.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")
+    doc.save(`${safeFile || "Average-Result"}.pdf`)
   }
 
   const selCls =
@@ -336,7 +392,7 @@ export function AverageResultClient({
       {/* Print-only header */}
       <div className="hidden print:block border-b pb-3 mb-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#1A2E6B]">{instituteName}</p>
-        <h2 className="text-xl font-bold text-gray-900 mt-0.5">Combined &amp; Average Result — {scopeTitle}</h2>
+        <h2 className="text-xl font-bold text-gray-900 mt-0.5">{reportTitle}</h2>
         <p className="text-xs text-gray-600 mt-1">
           {activeExams.length} exam{activeExams.length !== 1 ? "s" : ""} selected
           {classAvgPct !== null ? ` · Class Average: ${classAvgPct.toFixed(1)}%` : ""}
@@ -463,7 +519,7 @@ export function AverageResultClient({
                     >
                       {selected && <Check className="w-2.5 h-2.5" />}
                     </span>
-                    <span className="truncate max-w-[240px]" title={e.title}>{e.title}</span>
+                    <span>{getExamLabel(e)}</span>
                     <span className="text-[10px] opacity-70">({e.totalMarks})</span>
                   </button>
                 )
@@ -491,6 +547,20 @@ export function AverageResultClient({
       {/* Actions + Legend */}
       <div className="flex items-center justify-between gap-2 flex-wrap print:hidden">
         <div className="flex items-center gap-2 flex-wrap">
+          <Button
+            size="sm"
+            variant={editingLabels ? "primary" : "outline"}
+            onClick={() => setEditingLabels(v => !v)}
+            disabled={activeExams.length === 0}
+          >
+            <Pencil className="w-3.5 h-3.5" />
+            Rename Exam Columns
+            {customLabelCount > 0 && (
+              <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[#1A2E6B] text-white">
+                {customLabelCount}
+              </span>
+            )}
+          </Button>
           <Button size="sm" variant="outline" onClick={exportCsv} disabled={activeExams.length === 0 || rows.length === 0}>
             <Download className="w-3.5 h-3.5" /> Export CSV
           </Button>
@@ -510,6 +580,66 @@ export function AverageResultClient({
           ))}
         </div>
       </div>
+
+      {/* Inline PDF/Table Column Label Editor (export-only, does not modify DB) */}
+      {editingLabels && activeExams.length > 0 && (
+        <div className="bg-white rounded-xl border-2 border-[#3DB8E8]/40 p-4 space-y-4 print:hidden">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <p className="text-sm font-semibold text-[#1A2E6B]">Customize Exam Column Names &amp; PDF Title</p>
+              <p className="text-xs text-gray-500">
+                Changes apply immediately to the table, Print, CSV, and Export PDF (original exam titles in the database stay unchanged).
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {customLabelCount > 0 && (
+                <Button size="sm" variant="ghost" onClick={resetLabels}>
+                  <RotateCcw className="w-3.5 h-3.5" /> Reset
+                </Button>
+              )}
+              <Button size="sm" variant="outline" onClick={() => setEditingLabels(false)}>
+                <X className="w-3.5 h-3.5" /> Done
+              </Button>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-gray-500 mb-1">
+              PDF / Print Heading
+            </label>
+            <input
+              type="text"
+              value={customTitle}
+              onChange={e => setCustomTitle(e.target.value)}
+              placeholder={defaultReportTitle}
+              className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#3DB8E8]/40 focus:border-[#3DB8E8]"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {activeExams.map((e, idx) => (
+              <div key={e.id} className="space-y-1">
+                <label
+                  htmlFor={`exam-label-${e.id}`}
+                  className="block text-[11px] text-gray-500 truncate"
+                  title={e.title}
+                >
+                  <span className="font-semibold text-[#1A2E6B]">Col {idx + 1}:</span> {e.title} ({formatShortDate(e.examDate)})
+                </label>
+                <input
+                  id={`exam-label-${e.id}`}
+                  ref={el => { labelInputRefs.current[e.id] = el }}
+                  type="text"
+                  value={customLabels[e.id] ?? e.title}
+                  onChange={ev => setCustomLabels(prev => ({ ...prev, [e.id]: ev.target.value }))}
+                  placeholder={e.title}
+                  className="w-full px-3 py-1.5 text-sm rounded-lg border border-gray-300 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#3DB8E8]/40 focus:border-[#3DB8E8]"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Table */}
       {exams.length === 0 ? (
@@ -534,33 +664,43 @@ export function AverageResultClient({
       ) : (
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden print:shadow-none" data-print-color>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm border-collapse">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-500 uppercase tracking-wide">
-                  <th className="text-center px-3 py-3 w-16 whitespace-nowrap">Rank</th>
-                  <th className="text-left px-4 py-3 whitespace-nowrap min-w-[180px]">Student</th>
+                  <th className="text-center px-3 py-3 w-16 whitespace-nowrap border-r border-gray-200/70">Rank</th>
+                  <th className="text-left px-4 py-3 whitespace-nowrap min-w-[180px] border-r border-gray-200/70">Student</th>
                   {activeExams.map(e => (
-                    <th key={e.id} className="text-center px-2.5 py-2.5 min-w-[96px] max-w-[140px]">
-                      <Link
-                        href={`/dashboard/result/${e.id}`}
-                        className="block font-semibold text-gray-700 hover:text-[#1A2E6B] hover:underline normal-case truncate"
-                        title={`${e.title} — ${formatShortDate(e.examDate)} (${e.totalMarks} marks)`}
-                      >
-                        {shortExamLabel(e.title)}
-                      </Link>
-                      <span className="block text-[10px] font-normal text-gray-400">
+                    <th key={e.id} className="text-center px-2.5 py-2.5 min-w-[115px] max-w-[175px] align-top border-r border-gray-200/70">
+                      <div className="flex items-start justify-center gap-1">
+                        <Link
+                          href={`/dashboard/result/${e.id}`}
+                          className="font-semibold text-gray-700 hover:text-[#1A2E6B] hover:underline normal-case leading-snug break-words"
+                          title={`${e.title} — ${formatShortDate(e.examDate)} (${e.totalMarks} marks)`}
+                        >
+                          {getExamLabel(e)}
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => openEditLabelFor(e.id)}
+                          title="Rename this column for PDF / Print"
+                          className="p-0.5 text-gray-300 hover:text-[#1A2E6B] rounded flex-shrink-0 mt-0.5 print:hidden"
+                        >
+                          <Pencil className="w-3 h-3" />
+                        </button>
+                      </div>
+                      <span className="block text-[10px] font-normal text-gray-400 mt-0.5 whitespace-nowrap">
                         /{e.totalMarks} · {formatShortDate(e.examDate)}
                       </span>
                     </th>
                   ))}
-                  <th className="text-center px-3 py-3 whitespace-nowrap">Exams</th>
-                  <th className="text-center px-3 py-3 whitespace-nowrap">Total</th>
-                  <th className="text-center px-3 py-3 whitespace-nowrap">Avg</th>
-                  <th className="text-center px-3 py-3 whitespace-nowrap">% / Grade</th>
+                  <th className="text-center px-3 py-3 whitespace-nowrap border-r border-gray-200/70">Exams</th>
+                  <th className="text-center px-3 py-3 whitespace-nowrap border-r border-gray-200/70">Total</th>
+                  <th className="text-center px-3 py-3 whitespace-nowrap border-r border-gray-200/70">Avg</th>
+                  <th className="text-center px-3 py-3 whitespace-nowrap border-r border-gray-200/70">% / Grade</th>
                   <th className="text-right px-3 py-3 whitespace-nowrap print:hidden">Card</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-gray-200/80">
                 {rows.map(r => {
                   const style = getRankStyle(r.rank)
                   return (
@@ -568,7 +708,7 @@ export function AverageResultClient({
                       key={r.student.id}
                       className={`transition-colors ${r.rank ? style.rowClass : "hover:bg-gray-50 text-gray-500"}`}
                     >
-                      <td className="px-3 py-2.5 text-center whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-center whitespace-nowrap border-r border-gray-200/60">
                         {r.rank ? (
                           <span className={`inline-flex items-center justify-center min-w-[2.5rem] h-7 px-2 rounded-full text-xs font-bold ${style.badgeClass}`}>
                             {formatOrdinal(r.rank)}
@@ -577,7 +717,7 @@ export function AverageResultClient({
                           <span className="text-gray-300">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td className="px-4 py-2.5 border-r border-gray-200/60">
                         <Link
                           href={`/dashboard/result/student/${r.student.id}`}
                           className="font-medium text-gray-900 hover:text-[#1A2E6B] hover:underline block"
@@ -592,30 +732,30 @@ export function AverageResultClient({
                       {activeExams.map(e => {
                         const m = markMap.get(`${e.id}:${r.student.id}`)
                         if (!m) {
-                          return <td key={e.id} className="px-2.5 py-2.5 text-center text-gray-300">—</td>
+                          return <td key={e.id} className="px-2.5 py-2.5 text-center text-gray-300 border-r border-gray-200/60">—</td>
                         }
                         if (m.isAbsent) {
-                          return <td key={e.id} className="px-2.5 py-2.5 text-center text-xs text-red-400">Abs</td>
+                          return <td key={e.id} className="px-2.5 py-2.5 text-center text-xs text-red-400 border-r border-gray-200/60">Abs</td>
                         }
                         if (m.obtainedMarks === null) {
-                          return <td key={e.id} className="px-2.5 py-2.5 text-center text-gray-300">—</td>
+                          return <td key={e.id} className="px-2.5 py-2.5 text-center text-gray-300 border-r border-gray-200/60">—</td>
                         }
                         return (
-                          <td key={e.id} className="px-2.5 py-2.5 text-center font-mono text-gray-800 whitespace-nowrap">
+                          <td key={e.id} className="px-2.5 py-2.5 text-center font-mono text-gray-800 whitespace-nowrap border-r border-gray-200/60">
                             {m.obtainedMarks}
                           </td>
                         )
                       })}
-                      <td className="px-3 py-2.5 text-center text-xs font-mono text-gray-600 whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-center text-xs font-mono text-gray-600 whitespace-nowrap border-r border-gray-200/60">
                         {r.countedCount}/{activeExams.length}
                       </td>
-                      <td className="px-3 py-2.5 text-center font-mono text-gray-800 whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-center font-mono text-gray-800 whitespace-nowrap border-r border-gray-200/60">
                         {r.countedCount > 0 ? `${r.totalObtained}/${r.totalPossible}` : "—"}
                       </td>
-                      <td className="px-3 py-2.5 text-center font-mono font-semibold text-[#1A2E6B] whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-center font-mono font-semibold text-[#1A2E6B] whitespace-nowrap border-r border-gray-200/60">
                         {r.avgMarks !== null ? r.avgMarks.toFixed(1) : "—"}
                       </td>
-                      <td className="px-3 py-2.5 text-center whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-center whitespace-nowrap border-r border-gray-200/60">
                         {r.pct !== null ? (
                           <span className="font-semibold text-gray-900">
                             {r.pct.toFixed(1)}%{" "}
